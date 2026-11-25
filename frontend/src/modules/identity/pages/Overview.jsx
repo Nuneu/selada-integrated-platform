@@ -1,26 +1,29 @@
 import { Link } from 'react-router-dom';
-import { DummyNotice, PageHeader, StatCard } from '@/app/components/ui.jsx';
+import { PageHeader } from '@/app/components/ui.jsx';
+import { useAuth } from '../auth/AuthProvider.jsx';
 
-// Ringkasan dashboard (shell per role). Angka di sini masih statis.
-// Nanti datanya diambil dari API milik tiap modul.
 export default function Overview() {
+  const { profile } = useAuth();
+  const roleLabels = {
+    admin: 'Administrator',
+    customer: 'Customer',
+    partner: 'Partner',
+    karyawan: 'Karyawan',
+  };
+
   return (
     <>
-      <DummyNotice module="User & Partner" owner="Nuneu" />
-      <PageHeader title="Selamat datang" subtitle="Ringkasan platform SIP." />
-      <div className="grid-4">
-        <StatCard label="Pengguna" value="24" hint="aktif" />
-        <StatCard label="Proyek Berjalan" value="2" />
-        <StatCard label="Pesanan Baru" value="1" />
-        <StatCard label="Notifikasi" value="3" />
-      </div>
+      <PageHeader
+        title={`Selamat datang${profile?.full_name ? `, ${profile.full_name}` : ''}`}
+        subtitle={`Anda masuk sebagai ${roleLabels[profile?.role] ?? 'Pengguna'}.`}
+      />
       <div className="card">
-        <h3 style={{ marginBottom: 12 }}>Pintasan</h3>
-        <div className="row">
-          <Link className="btn" to="/app/users">Kelola Pengguna</Link>
-          <Link className="btn" to="/app/projects">Proyek</Link>
-          <Link className="btn" to="/app/products">Katalog Produk</Link>
-          <Link className="btn" to="/app/orders">Pesanan</Link>
+        <h2 style={{ fontSize: 16, marginBottom: 8 }}>Akun Anda</h2>
+        <p style={{ color: 'var(--muted)' }}>Sesi aktif dan profil telah diverifikasi.</p>
+        <div className="row" style={{ marginTop: 16 }}>
+          <Link className="btn btn-primary" to="/app/profile">Lihat profil</Link>
+          {profile?.role === 'admin' && <Link className="btn" to="/app/users">Kelola pengguna</Link>}
+          {(profile?.role === 'admin' || profile?.role === 'partner') && <Link className="btn" to="/app/partners">Mitra</Link>}
         </div>
       </div>
     </>

@@ -1,6 +1,7 @@
 import { Navigate, useRoutes } from 'react-router-dom';
 import PublicLayout from './components/PublicLayout.jsx';
 import DashboardLayout from './components/DashboardLayout.jsx';
+import RequireAuth from '../modules/identity/auth/RequireAuth.jsx';
 
 // Setiap modul mengekspor route + menu miliknya sendiri.
 // Tambah/ubah halaman cukup di folder modul masing-masing,
@@ -12,13 +13,16 @@ import { dashboardRoutes as operationsRoutes, dashboardNav as operationsNav } fr
 const dashboardSections = [identityNav, operationsNav /*, corporateNav (CMS) nanti */];
 
 export default function App() {
-  // TODO (Nuneu): bungkus /app dengan route guard setelah autentikasi siap.
   return useRoutes([
     { path: '/', element: <PublicLayout nav={publicNav} />, children: publicRoutes },
     ...authRoutes,
     {
       path: '/app',
-      element: <DashboardLayout sections={dashboardSections} />,
+      element: (
+        <RequireAuth>
+          <DashboardLayout sections={dashboardSections} />
+        </RequireAuth>
+      ),
       children: [...identityRoutes, ...operationsRoutes],
     },
     { path: '*', element: <Navigate to="/" replace /> },
