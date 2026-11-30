@@ -12,7 +12,7 @@ export default function Contact() {
 
   return (
     <>
-      <DummyNotice module="Corporate & Content" owner="Devina" />
+      <DummyNotice module="Perusahaan & Konten" owner="Devina" />
       <h1 style={{ marginBottom: 20 }}>Kontak</h1>
       <form className="card" style={{ maxWidth: 520 }} onSubmit={onSubmit}>
         {sent && <div className="success-box">Pesan terkirim (dummy, belum tersimpan).</div>}

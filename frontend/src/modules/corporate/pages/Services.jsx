@@ -1,16 +1,16 @@
 import { DummyNotice } from '@/app/components/ui.jsx';
 
 const SERVICES = [
-  { name: 'Web Development', desc: 'Company profile, sistem informasi, dan portal web.' },
+  { name: 'Pengembangan Web', desc: 'Profil perusahaan, sistem informasi, dan portal web.' },
   { name: 'Aplikasi Mobile', desc: 'Aplikasi Android/iOS untuk kebutuhan operasional.' },
-  { name: 'Networking', desc: 'Perancangan, instalasi, dan perawatan jaringan.' },
-  { name: 'IoT', desc: 'Sensor, mikrokontroler, dan dashboard monitoring.' },
+  { name: 'Jaringan Komputer', desc: 'Perancangan, instalasi, dan perawatan jaringan.' },
+  { name: 'IoT', desc: 'Sensor, mikrokontroler, dan dasbor pemantauan.' },
 ];
 
 export default function Services() {
   return (
     <>
-      <DummyNotice module="Corporate & Content" owner="Devina" />
+      <DummyNotice module="Perusahaan & Konten" owner="Devina" />
       <h1 style={{ marginBottom: 20 }}>Layanan</h1>
       <div className="grid-cards">
         {SERVICES.map((s) => (

@@ -11,7 +11,10 @@ export const publicRoutes = [
 ];
 
 export const publicNav = [
-  { to: '/', label: 'Beranda', end: true },
-  { to: '/layanan', label: 'Layanan' },
-  { to: '/kontak', label: 'Kontak' },
+  { to: '/', label: 'Beranda' },
+  { to: '/#about', label: 'Tentang Kami' },
+  { to: '/#services', label: 'Layanan' },
+  { to: '/#portfolio', label: 'Portofolio' },
+  { to: '/#news', label: 'Berita' },
+  { to: '/#contact', label: 'Kontak' },
 ];

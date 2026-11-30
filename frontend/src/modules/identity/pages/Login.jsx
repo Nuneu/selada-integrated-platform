@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { DummyNotice } from '@/app/components/ui.jsx';
+import logoSip from '@/assets/logo-sip.png';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -13,7 +14,7 @@ export default function Login() {
   return (
     <div className="auth-wrap">
       <form className="card auth-card" onSubmit={onSubmit}>
-        <div className="brand-mark">SIP</div>
+        <img className="auth-logo" src={logoSip} alt="Logo PT Selada Indonesia Produktif" />
         <h1>Masuk</h1>
         <p style={{ color: 'var(--muted)', marginBottom: 16 }}>Selada Integrated Platform</p>
         <DummyNotice module="User & Partner" owner="Nuneu" />
