@@ -3,7 +3,7 @@
 Platform terintegrasi PT Selada Indonesia Produktif: Company Profile, User Portal,
 Project Management, dan E-Commerce.
 
-Stack: **React (Vite)** · **Laravel** (backend, belum dibuat) · **PostgreSQL**
+Stack: **React (Vite)** · **Supabase** (Auth + PostgreSQL + RLS)
 Tema: gelap futuristik, biru `#3b82f6` + kuning `#facc15` (`frontend/src/app/styles/theme.css`)
 
 ## Pembagian modul

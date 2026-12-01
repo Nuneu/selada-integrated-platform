@@ -1,28 +1,28 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../auth/AuthProvider.jsx';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth.jsx';
 
 export default function Login() {
-  const { user, loading, error: sessionError, profileError, configurationError, signIn } = useAuth();
-  const location = useLocation();
+  const { session, profile, signIn } = useAuth();
+  const navigate = useNavigate();
+  const from = useLocation().state?.from ?? '/app';
   const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const destination = location.state?.from?.pathname || '/app';
-  const visibleError = error || sessionError || profileError || configurationError;
+  const [busy, setBusy] = useState(false);
 
-  if (!loading && user) return <Navigate to={destination} replace />;
+  if (session && profile?.is_active) return <Navigate to={from} replace />;
 
   const onSubmit = async (e) => {
     e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
     setError('');
-    setSubmitting(true);
-    const form = new FormData(e.currentTarget);
     try {
-      await signIn(String(form.get('email')).trim(), String(form.get('password')));
-    } catch (signInError) {
-      setError(signInError.message || 'Login gagal. Periksa kembali kredensial Anda.');
+      await signIn(f.get('email').trim(), f.get('password'));
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(err.message);
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
@@ -32,19 +32,22 @@ export default function Login() {
         <div className="brand-mark">SIP</div>
         <h1>Masuk</h1>
         <p style={{ color: 'var(--muted)', marginBottom: 16 }}>Selada Integrated Platform</p>
-        {visibleError && <div className="error-box" role="alert">{visibleError}</div>}
+        {error && <div className="error-box" role="alert">{error}</div>}
         <div className="field">
           <label htmlFor="l-email">Email</label>
-          <input id="l-email" name="email" type="email" className="input" placeholder="nama@perusahaan.com" autoComplete="email" required />
+          <input id="l-email" name="email" type="email" className="input" placeholder="nama@perusahaan.com" required autoComplete="email" />
         </div>
         <div className="field">
           <label htmlFor="l-pass">Kata sandi</label>
-          <input id="l-pass" name="password" type="password" className="input" autoComplete="current-password" required />
+          <input id="l-pass" name="password" type="password" className="input" required autoComplete="current-password" />
         </div>
-        <button className="btn btn-primary" type="submit" style={{ width: '100%' }} disabled={submitting}>
-          {submitting ? 'Memproses...' : 'Masuk'}
+        <button className="btn btn-primary" type="submit" style={{ width: '100%' }} disabled={busy}>
+          {busy ? 'Memproses…' : 'Masuk'}
         </button>
-        <p style={{ marginTop: 16, textAlign: 'center' }}>
+        <p style={{ marginTop: 16, textAlign: 'center', color: 'var(--muted)' }}>
+          Belum punya akun? <Link to="/register">Daftar</Link>
+        </p>
+        <p style={{ marginTop: 8, textAlign: 'center' }}>
           <Link to="/" style={{ color: 'var(--muted)' }}>← Kembali ke website</Link>
         </p>
       </form>

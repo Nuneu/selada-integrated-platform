@@ -1,107 +1,72 @@
-import { useEffect, useState } from 'react';
-import { PageHeader } from '@/app/components/ui.jsx';
-import { hasIdentityV2Schema, updateOwnEmail, updateOwnPhone } from '../api/index.js';
-import { useAuth } from '../auth/AuthProvider.jsx';
+import { useState } from 'react';
+import { Badge, PageHeader } from '@/app/components/ui.jsx';
+import { supabase } from '@/app/lib/supabase.js';
+import { ROLE, useAuth } from '../auth.jsx';
 
-const ROLE_LABELS = {
-  admin: 'Administrator',
-  customer: 'Customer',
-  partner: 'Partner',
-  karyawan: 'Karyawan',
-};
-
+// Profil pengguna: ubah nama/telepon dan kata sandi.
+// Email, role, dan status hanya bisa diubah admin (dijaga trigger protect_profile_columns).
 export default function Profile() {
-  const { user, profile, refreshProfile } = useAuth();
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [savingPhone, setSavingPhone] = useState(false);
-  const [savingEmail, setSavingEmail] = useState(false);
-  const [schemaReady, setSchemaReady] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const { profile, refreshProfile } = useAuth();
+  const [msg, setMsg] = useState(null);
 
-  useEffect(() => {
-    setPhone(profile?.phone ?? '');
-    setEmail(profile?.email ?? user?.email ?? '');
-  }, [profile, user?.email]);
-
-  useEffect(() => {
-    let active = true;
-    hasIdentityV2Schema()
-      .then((ready) => { if (active) setSchemaReady(ready); })
-      .catch((schemaError) => { if (active) setError(schemaError.message || 'Versi skema Supabase tidak dapat diperiksa.'); });
-    return () => { active = false; };
-  }, []);
-
-  const savePhone = async (event) => {
-    event.preventDefault();
-    setError('');
-    setNotice('');
-    setSavingPhone(true);
-    try {
-      await updateOwnPhone(user.id, phone.trim());
-      const updatedProfile = await refreshProfile();
-      if (!updatedProfile) throw new Error('Nomor tersimpan, tetapi profil terbaru gagal dimuat.');
-      setNotice('Nomor telepon berhasil diperbarui.');
-    } catch (saveError) {
-      setError(saveError.message || 'Nomor telepon tidak dapat diperbarui.');
-    } finally {
-      setSavingPhone(false);
-    }
+  const saveProfile = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const { error } = await supabase.from('profiles')
+      .update({ full_name: f.get('full_name').trim(), phone: f.get('phone').trim() || null })
+      .eq('id', profile.id);
+    setMsg(error ? ['error', error.message] : ['success', 'Profil disimpan.']);
+    refreshProfile();
   };
 
-  const saveEmail = async (event) => {
-    event.preventDefault();
-    setError('');
-    setNotice('');
-    setSavingEmail(true);
-    try {
-      await updateOwnEmail(email.trim());
-      setNotice('Permintaan perubahan email dikirim. Ikuti tautan konfirmasi dari email Anda.');
-    } catch (saveError) {
-      setError(saveError.message || 'Email tidak dapat diperbarui.');
-    } finally {
-      setSavingEmail(false);
-    }
+  const savePassword = async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    if (f.get('password') !== f.get('password2')) return setMsg(['error', 'Konfirmasi kata sandi tidak sama.']);
+    const { error } = await supabase.auth.updateUser({ password: f.get('password') });
+    setMsg(error ? ['error', error.message] : ['success', 'Kata sandi diganti.']);
+    if (!error) form.reset();
   };
 
   return (
     <>
-      <PageHeader title="Profil" subtitle="Informasi akun dan kontak Anda." />
-      {error && <div className="error-box" role="alert">{error}</div>}
-      {notice && <div className="success-box" role="status">{notice}</div>}
-      <div className="card" style={{ maxWidth: 620 }}>
-        <div className="field">
-          <label htmlFor="p-name">Nama</label>
-          <input id="p-name" className="input" value={profile?.full_name ?? ''} readOnly />
-        </div>
-        <div className="field">
-          <label htmlFor="p-role">Role</label>
-          <input id="p-role" className="input" value={ROLE_LABELS[profile?.role] ?? profile?.role ?? ''} readOnly />
-        </div>
-        <form onSubmit={savePhone}>
+      <PageHeader title="Profil" subtitle="Data akun kamu." />
+      {msg && <div className={`${msg[0]}-box`} role="status">{msg[1]}</div>}
+      <div className="grid-2">
+        <form className="card" onSubmit={saveProfile} key={profile.updated_at}>
+          <h3 style={{ marginBottom: 12 }}>Data Akun</h3>
           <div className="field">
-            <label htmlFor="p-phone">Nomor telepon</label>
-            <input id="p-phone" className="input" type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={40} />
+            <label htmlFor="p-email">Email</label>
+            <input id="p-email" className="input" value={profile.email} disabled />
           </div>
-          <button className="btn btn-primary" type="submit" disabled={savingPhone}>
-            {savingPhone ? 'Menyimpan...' : 'Simpan nomor telepon'}
-          </button>
-        </form>
-        <hr style={{ border: 0, borderTop: '1px solid var(--border)', margin: '22px 0' }} />
-        <form onSubmit={saveEmail}>
           <div className="field">
-            <label htmlFor="p-email">Email login</label>
-            <input id="p-email" className="input" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={!schemaReady} />
+            <label>Role</label>
+            <div><Badge map={ROLE} value={profile.role} /></div>
           </div>
-          <button className="btn" type="submit" disabled={!schemaReady || savingEmail || email.trim() === (user?.email ?? '')}>
-            {savingEmail ? 'Memproses...' : 'Ubah email'}
-          </button>
-          {!schemaReady && <p style={{ color: 'var(--muted)', marginTop: 10 }}>Perubahan email tersedia setelah migration skema v0.2 dan perbaikan sinkronisasi diterapkan.</p>}
+          <div className="field">
+            <label htmlFor="p-name">Nama lengkap</label>
+            <input id="p-name" name="full_name" className="input" required maxLength={150} defaultValue={profile.full_name} />
+          </div>
+          <div className="field">
+            <label htmlFor="p-phone">Telepon</label>
+            <input id="p-phone" name="phone" className="input" defaultValue={profile.phone ?? ''} />
+          </div>
+          <button className="btn btn-primary" type="submit">Simpan</button>
         </form>
-        <p style={{ color: 'var(--muted)', marginTop: 16 }}>
-          Nama dan foto profil dikelola administrator. Perubahan email memerlukan konfirmasi dari Supabase Auth.
-        </p>
+
+        <form className="card" onSubmit={savePassword}>
+          <h3 style={{ marginBottom: 12 }}>Ganti Kata Sandi</h3>
+          <div className="field">
+            <label htmlFor="p-pass">Kata sandi baru</label>
+            <input id="p-pass" name="password" type="password" className="input" required minLength={6} autoComplete="new-password" />
+          </div>
+          <div className="field">
+            <label htmlFor="p-pass2">Ulangi kata sandi</label>
+            <input id="p-pass2" name="password2" type="password" className="input" required minLength={6} autoComplete="new-password" />
+          </div>
+          <button className="btn btn-primary" type="submit">Ganti</button>
+        </form>
       </div>
     </>
   );

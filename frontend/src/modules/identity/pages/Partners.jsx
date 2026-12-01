@@ -1,241 +1,152 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Badge, PageHeader } from '@/app/components/ui.jsx';
-import { getPartners, hasIdentityV2Schema, savePartner, updatePartner } from '../api/index.js';
-import { useAuth } from '../auth/AuthProvider.jsx';
+import { useState } from 'react';
+import { AsyncState, Badge, PageHeader } from '@/app/components/ui.jsx';
+import { useApi } from '@/app/hooks/useApi.js';
+import { tanggal } from '@/app/lib/format.js';
+import { must, supabase } from '@/app/lib/supabase.js';
 
-const EMPTY_FORM = {
-  company_name: '',
-  contact_person: '',
-  contact_phone: '',
-  contact_email: '',
-  address: '',
-};
+const APP_STATUS = { pending: ['Menunggu', 'yellow'], approved: ['Disetujui', 'green'], rejected: ['Ditolak', 'red'] };
+const FIELDS = [
+  ['company_name', 'Nama perusahaan', true],
+  ['contact_person', 'Narahubung', true],
+  ['contact_phone', 'Telepon', false],
+  ['contact_email', 'Email', false],
+  ['address', 'Alamat', false],
+];
 
+// Kelola mitra (admin): tinjau pengajuan + tambah/ubah/nonaktifkan data mitra.
 export default function Partners() {
-  const { profile } = useAuth();
-  const isAdmin = profile?.role === 'admin';
-  const [partners, setPartners] = useState([]);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [editingId, setEditingId] = useState(null);
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [schemaReady, setSchemaReady] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [msg, setMsg] = useState(null);
+  const [editing, setEditing] = useState(null); // null = form tertutup, {} = tambah, {id,...} = ubah
 
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const ready = await hasIdentityV2Schema();
-        if (!active) return;
-        setSchemaReady(ready);
-        if (!ready) {
-          setError('Skema User & Partner v0.2 belum diterapkan di Supabase. Pengelolaan data dinonaktifkan sampai migration ALTER selesai.');
-          return;
-        }
-        setPartners(await getPartners());
-      } catch (loadError) {
-        if (active) setError(loadError.message || 'Data mitra tidak dapat dimuat.');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    load();
-    return () => { active = false; };
-  }, []);
+  const apps = useApi(() =>
+    must(supabase.from('partner_applications').select('*, applicant:profiles!applicant_id(full_name, email)')
+      .order('created_at', { ascending: false })),
+  );
+  const partners = useApi(() =>
+    must(supabase.from('partners').select('*, account:profiles!profile_id(email)').order('company_name')),
+  );
 
-  const visiblePartners = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return partners.filter((partner) => !term || [
-      partner.company_name,
-      partner.contact_person,
-      partner.contact_email,
-      partner.contact_phone,
-    ].some((value) => value?.toLowerCase().includes(term)));
-  }, [partners, search]);
-
-  const updateField = (event) => {
-    const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+  const done = (err, ok) => {
+    setMsg(err ? ['error', err.message] : ['success', ok]);
+    apps.reload();
+    partners.reload();
   };
 
-  const startEdit = (partner) => {
-    setEditingId(partner.id);
-    setForm({
-      company_name: partner.company_name,
-      contact_person: partner.contact_person,
-      contact_phone: partner.contact_phone ?? '',
-      contact_email: partner.contact_email ?? '',
-      address: partner.address ?? '',
-    });
-    setError('');
-    setNotice('');
+  const review = async (a, approve) => {
+    const { error } = await supabase.rpc('review_partner_application', { p_id: a.id, p_approve: approve });
+    done(error, `Pengajuan ${a.company_name} ${approve ? 'disetujui' : 'ditolak'}.`);
   };
 
-  const cancelEdit = () => {
-    setEditingId(null);
-    setForm(EMPTY_FORM);
+  const submit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget));
+    for (const k in f) f[k] = f[k].trim() || null;
+    const { error } = editing.id
+      ? await supabase.from('partners').update({ ...f, updated_at: new Date().toISOString() }).eq('id', editing.id)
+      : await supabase.from('partners').insert(f);
+    if (!error) setEditing(null);
+    done(error, `Data mitra ${f.company_name} disimpan.`);
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setError('');
-    setNotice('');
-    setSaving(true);
-    const payload = {
-      company_name: form.company_name.trim(),
-      contact_person: form.contact_person.trim(),
-      contact_phone: form.contact_phone.trim() || null,
-      contact_email: form.contact_email.trim() || null,
-      address: form.address.trim() || null,
-    };
-
-    try {
-      const saved = await savePartner(payload, editingId);
-      setPartners((current) => editingId
-        ? current.map((item) => item.id === saved.id ? saved : item)
-        : [saved, ...current]);
-      setNotice(editingId ? 'Data mitra berhasil diperbarui.' : 'Mitra berhasil ditambahkan.');
-      cancelEdit();
-    } catch (saveError) {
-      setError(saveError.message || 'Data mitra tidak dapat disimpan.');
-    } finally {
-      setSaving(false);
-    }
+  const toggle = async (p) => {
+    const { error } = await supabase.from('partners')
+      .update({ is_active: !p.is_active, updated_at: new Date().toISOString() }).eq('id', p.id);
+    done(error, `${p.company_name} ${p.is_active ? 'dinonaktifkan' : 'diaktifkan'}.`);
   };
 
-  const archivePartner = async (partner) => {
-    if (!window.confirm(`Arsipkan mitra ${partner.company_name}?`)) return;
-    setError('');
-    setNotice('');
-    try {
-      const saved = await updatePartner(partner.id, { is_active: false, deleted_at: new Date().toISOString() });
-      setPartners((current) => current.map((item) => item.id === saved.id ? saved : item));
-      setNotice(`${partner.company_name} berhasil diarsipkan.`);
-    } catch (saveError) {
-      setError(saveError.message || 'Mitra tidak dapat diarsipkan.');
-    }
-  };
-
-  const restorePartner = async (partner) => {
-    setError('');
-    setNotice('');
-    try {
-      const saved = await updatePartner(partner.id, { is_active: true, deleted_at: null });
-      setPartners((current) => current.map((item) => item.id === saved.id ? saved : item));
-      setNotice(`${partner.company_name} berhasil dipulihkan.`);
-    } catch (saveError) {
-      setError(saveError.message || 'Mitra tidak dapat dipulihkan.');
-    }
-  };
-
-  const togglePartnerStatus = async (partner) => {
-    setError('');
-    setNotice('');
-    try {
-      const saved = await updatePartner(partner.id, { is_active: !partner.is_active });
-      setPartners((current) => current.map((item) => item.id === saved.id ? saved : item));
-      setNotice(`Status ${partner.company_name} berhasil diperbarui.`);
-    } catch (saveError) {
-      setError(saveError.message || 'Status mitra tidak dapat diperbarui.');
-    }
-  };
+  const pending = (apps.data ?? []).filter((a) => a.status === 'pending');
 
   return (
     <>
       <PageHeader
-        title={isAdmin ? 'Manajemen Mitra' : 'Mitra Saya'}
-        subtitle={isAdmin ? 'Kelola data dan status mitra perusahaan.' : 'Informasi perusahaan mitra Anda.'}
+        title="Mitra"
+        subtitle="Pengajuan kemitraan dan data mitra perusahaan."
+        action={<button className="btn btn-accent" onClick={() => setEditing({})}>+ Mitra Baru</button>}
       />
-      {error && <div className="error-box" role="alert">{error}</div>}
-      {notice && <div className="success-box" role="status">{notice}</div>}
+      {msg && <div className={`${msg[0]}-box`} role="status">{msg[1]}</div>}
 
-      {schemaReady && isAdmin && (
-        <form className="card" onSubmit={handleSubmit} style={{ marginBottom: 16 }}>
-          <h2 style={{ fontSize: 16, marginBottom: 14 }}>{editingId ? 'Ubah data mitra' : 'Tambah mitra'}</h2>
-          <div className="grid-2">
-            <div className="field">
-              <label htmlFor="partner-company">Nama perusahaan *</label>
-              <input id="partner-company" name="company_name" className="input" value={form.company_name} onChange={updateField} required maxLength={200} />
+      {editing && (
+        <form className="card" style={{ maxWidth: 560, marginBottom: 16 }} onSubmit={submit} key={editing.id ?? 'new'}>
+          <h3 style={{ marginBottom: 12 }}>{editing.id ? 'Ubah Mitra' : 'Tambah Mitra'}</h3>
+          {FIELDS.map(([k, label, req]) => (
+            <div className="field" key={k}>
+              <label htmlFor={`pt-${k}`}>{label}{req && ' *'}</label>
+              <input id={`pt-${k}`} name={k} className="input" required={req} defaultValue={editing[k] ?? ''}
+                type={k === 'contact_email' ? 'email' : 'text'} />
             </div>
-            <div className="field">
-              <label htmlFor="partner-contact">Nama kontak *</label>
-              <input id="partner-contact" name="contact_person" className="input" value={form.contact_person} onChange={updateField} required maxLength={200} />
-            </div>
-            <div className="field">
-              <label htmlFor="partner-phone">Nomor telepon</label>
-              <input id="partner-phone" name="contact_phone" className="input" value={form.contact_phone} onChange={updateField} maxLength={40} />
-            </div>
-            <div className="field">
-              <label htmlFor="partner-email">Email kontak</label>
-              <input id="partner-email" name="contact_email" type="email" className="input" value={form.contact_email} onChange={updateField} maxLength={254} />
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor="partner-address">Alamat</label>
-            <textarea id="partner-address" name="address" className="input" value={form.address} onChange={updateField} maxLength={2000} />
-          </div>
+          ))}
           <div className="row">
-            <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Menyimpan...' : editingId ? 'Simpan perubahan' : 'Tambah mitra'}</button>
-            {editingId && <button type="button" className="btn" onClick={cancelEdit}>Batal</button>}
+            <button className="btn btn-primary" type="submit">Simpan</button>
+            <button className="btn" type="button" onClick={() => setEditing(null)}>Batal</button>
           </div>
         </form>
       )}
 
-      {schemaReady && <div className="card" style={{ marginBottom: 16 }}>
-        <div className="field" style={{ marginBottom: 0 }}>
-          <label htmlFor="partner-search">Cari perusahaan atau kontak</label>
-          <input id="partner-search" className="input" value={search} onChange={(event) => setSearch(event.target.value)} />
-        </div>
-      </div>}
-
-      {schemaReady && <div className="card table-wrap">
-        {loading ? <div className="state">Memuat mitra...</div> : error && partners.length === 0 ? null : partners.length === 0 ? (
-          <div className="state">Belum ada data mitra.</div>
-        ) : visiblePartners.length === 0 ? (
-          <div className="state">Tidak ada mitra yang cocok dengan pencarian.</div>
-        ) : (
+      <h3 style={{ margin: '8px 0 12px' }}>Pengajuan Menunggu ({pending.length})</h3>
+      <AsyncState loading={apps.loading} error={apps.error} empty={!pending.length} onRetry={apps.reload}>
+        <div className="card table-wrap" style={{ marginBottom: 24 }}>
           <table>
-            <thead>
-              <tr><th>Perusahaan</th><th>Kontak</th><th>Email / Telepon</th><th>Status</th>{isAdmin && <th>Tindakan</th>}</tr>
-            </thead>
+            <thead><tr><th>Perusahaan</th><th>Pemohon</th><th>Kontak</th><th>Pesan</th><th>Tanggal</th><th>Aksi</th></tr></thead>
             <tbody>
-              {visiblePartners.map((partner) => (
-                <tr key={partner.id}>
-                  <td>
-                    <strong>{partner.company_name}</strong>
-                    {partner.address && <><br /><small style={{ color: 'var(--muted)' }}>{partner.address}</small></>}
+              {pending.map((a) => (
+                <tr key={a.id}>
+                  <td>{a.company_name}</td>
+                  <td>{a.applicant?.full_name || a.applicant?.email}</td>
+                  <td>{a.contact_person}<br /><small>{a.contact_phone} {a.contact_email}</small></td>
+                  <td>{a.message || '-'}</td>
+                  <td>{tanggal(a.created_at)}</td>
+                  <td className="row">
+                    <button className="btn btn-primary" onClick={() => review(a, true)}>Setujui</button>
+                    <button className="btn" onClick={() => review(a, false)}>Tolak</button>
                   </td>
-                  <td>{partner.contact_person}</td>
-                  <td>{partner.contact_email || '—'}<br /><small style={{ color: 'var(--muted)' }}>{partner.contact_phone || '—'}</small></td>
-                  <td>
-                    {partner.deleted_at
-                      ? <Badge map={{ archived: ['Diarsipkan', 'gray'] }} value="archived" />
-                      : <Badge map={{ active: ['Aktif', 'green'], inactive: ['Nonaktif', 'red'] }} value={partner.is_active ? 'active' : 'inactive'} />}
-                  </td>
-                  {isAdmin && (
-                    <td>
-                      <div className="row">
-                        <button type="button" className="btn" disabled={Boolean(partner.deleted_at)} onClick={() => startEdit(partner)}>Ubah</button>
-                        {partner.deleted_at ? (
-                          <button type="button" className="btn" onClick={() => restorePartner(partner)}>Pulihkan</button>
-                        ) : (
-                          <>
-                            <button type="button" className="btn" onClick={() => togglePartnerStatus(partner)}>{partner.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>
-                            <button type="button" className="btn" onClick={() => archivePartner(partner)}>Arsipkan</button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  )}
                 </tr>
               ))}
             </tbody>
           </table>
-        )}
-      </div>}
+        </div>
+      </AsyncState>
+
+      <h3 style={{ margin: '8px 0 12px' }}>Daftar Mitra</h3>
+      <AsyncState loading={partners.loading} error={partners.error} empty={!partners.data?.length} onRetry={partners.reload}>
+        <div className="card table-wrap" style={{ marginBottom: 24 }}>
+          <table>
+            <thead><tr><th>Perusahaan</th><th>Narahubung</th><th>Kontak</th><th>Akun</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              {(partners.data ?? []).map((p) => (
+                <tr key={p.id}>
+                  <td>{p.company_name}<br /><small>{p.address}</small></td>
+                  <td>{p.contact_person}</td>
+                  <td>{p.contact_phone || '-'}<br /><small>{p.contact_email}</small></td>
+                  <td>{p.account?.email || '-'}</td>
+                  <td><Badge map={{ true: ['Aktif', 'green'], false: ['Nonaktif', 'red'] }} value={String(p.is_active)} /></td>
+                  <td className="row">
+                    <button className="btn" onClick={() => setEditing(p)}>Ubah</button>
+                    <button className="btn" onClick={() => toggle(p)}>{p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </AsyncState>
+
+      <h3 style={{ margin: '8px 0 12px' }}>Riwayat Pengajuan</h3>
+      <div className="card table-wrap">
+        <table>
+          <thead><tr><th>Perusahaan</th><th>Pemohon</th><th>Status</th><th>Diajukan</th><th>Ditinjau</th></tr></thead>
+          <tbody>
+            {(apps.data ?? []).filter((a) => a.status !== 'pending').map((a) => (
+              <tr key={a.id}>
+                <td>{a.company_name}</td>
+                <td>{a.applicant?.full_name || a.applicant?.email}</td>
+                <td><Badge map={APP_STATUS} value={a.status} /></td>
+                <td>{tanggal(a.created_at)}</td>
+                <td>{tanggal(a.reviewed_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
