@@ -3,7 +3,7 @@
 Platform terintegrasi PT Selada Indonesia Produktif: Company Profile, User Portal,
 Project Management, dan E-Commerce.
 
-Stack: **React (Vite)** · **Laravel** (backend, belum dibuat) · **PostgreSQL**
+Stack: **React (Vite)** · **Supabase** (Auth + PostgreSQL + RLS)
 Tema: gelap futuristik, biru `#3b82f6` + kuning `#facc15` (`frontend/src/app/styles/theme.css`)
 
 ## Pembagian modul
@@ -48,16 +48,15 @@ npm run dev          # http://localhost:5173
 ```
 
 Alamat yang bisa dicoba: `/` (website), `/login`, `/app` (dashboard).
-Default memakai data contoh (`VITE_USE_MOCK=true`).
+Isi `frontend/.env` dengan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` (lihat `.env.example`).
 
-## Database (modul Operations)
+## Database (Supabase)
 
-```bash
-createdb sip_dev
-psql -d sip_dev -f database/operations/00_shared_stub.sql   # lewati bila tabel users/roles Nuneu sudah ada
-psql -d sip_dev -f database/operations/01_operations_schema.sql
-psql -d sip_dev -f database/operations/02_seed.sql
-```
+Jalankan di SQL Editor Supabase secara berurutan:
+
+1. `database/identity/01_identity_schema.sql` — profil, mitra, RBAC (Nuneu)
+2. `database/operations/01_operations_schema.sql` — proyek, dokumen, katalog, pesanan, laporan (Gisel)
+3. `database/operations/02_seed.sql` — contoh kategori & produk
 
 ## Aturan kerja Git
 

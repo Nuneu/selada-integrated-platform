@@ -1,21 +1,73 @@
-import { DummyNotice, PageHeader } from '@/app/components/ui.jsx';
+import { useState } from 'react';
+import { Badge, PageHeader } from '@/app/components/ui.jsx';
+import { supabase } from '@/app/lib/supabase.js';
+import { ROLE, useAuth } from '../auth.jsx';
 
+// Profil pengguna: ubah nama/telepon dan kata sandi.
+// Email, role, dan status hanya bisa diubah admin (dijaga trigger protect_profile_columns).
 export default function Profile() {
+  const { profile, refreshProfile } = useAuth();
+  const [msg, setMsg] = useState(null);
+
+  const saveProfile = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const { error } = await supabase.from('profiles')
+      .update({ full_name: f.get('full_name').trim(), phone: f.get('phone').trim() || null })
+      .eq('id', profile.id);
+    setMsg(error ? ['error', error.message] : ['success', 'Profil disimpan.']);
+    refreshProfile();
+  };
+
+  const savePassword = async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    if (f.get('password') !== f.get('password2')) return setMsg(['error', 'Konfirmasi kata sandi tidak sama.']);
+    const { error } = await supabase.auth.updateUser({ password: f.get('password') });
+    setMsg(error ? ['error', error.message] : ['success', 'Kata sandi diganti.']);
+    if (!error) form.reset();
+  };
+
   return (
     <>
-      <DummyNotice module="User & Partner" owner="Nuneu" />
       <PageHeader title="Profil" subtitle="Data akun kamu." />
-      <form className="card" style={{ maxWidth: 520 }} onSubmit={(e) => e.preventDefault()}>
-        <div className="field">
-          <label htmlFor="p-name">Nama</label>
-          <input id="p-name" className="input" defaultValue="Admin SIP" />
-        </div>
-        <div className="field">
-          <label htmlFor="p-email">Email</label>
-          <input id="p-email" className="input" defaultValue="admin@sip.test" />
-        </div>
-        <button className="btn btn-primary" type="submit">Simpan</button>
-      </form>
+      {msg && <div className={`${msg[0]}-box`} role="status">{msg[1]}</div>}
+      <div className="grid-2">
+        <form className="card" onSubmit={saveProfile} key={profile.updated_at}>
+          <h3 style={{ marginBottom: 12 }}>Data Akun</h3>
+          <div className="field">
+            <label htmlFor="p-email">Email</label>
+            <input id="p-email" className="input" value={profile.email} disabled />
+          </div>
+          <div className="field">
+            <label>Role</label>
+            <div><Badge map={ROLE} value={profile.role} /></div>
+          </div>
+          <div className="field">
+            <label htmlFor="p-name">Nama lengkap</label>
+            <input id="p-name" name="full_name" className="input" required maxLength={150} defaultValue={profile.full_name} />
+          </div>
+          <div className="field">
+            <label htmlFor="p-phone">Telepon</label>
+            <input id="p-phone" name="phone" className="input" defaultValue={profile.phone ?? ''} />
+          </div>
+          <button className="btn btn-primary" type="submit">Simpan</button>
+        </form>
+
+        <form className="card" onSubmit={savePassword}>
+          <h3 style={{ marginBottom: 12 }}>Ganti Kata Sandi</h3>
+          <div className="field">
+            <label htmlFor="p-pass">Kata sandi baru</label>
+            <input id="p-pass" name="password" type="password" className="input" required minLength={6} autoComplete="new-password" />
+          </div>
+          <div className="field">
+            <label htmlFor="p-pass2">Ulangi kata sandi</label>
+            <input id="p-pass2" name="password2" type="password" className="input" required minLength={6} autoComplete="new-password" />
+          </div>
+          <button className="btn btn-primary" type="submit">Ganti</button>
+        </form>
+      </div>
     </>
   );
 }
