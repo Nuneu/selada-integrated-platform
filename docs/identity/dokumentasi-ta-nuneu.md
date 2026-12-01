@@ -313,4 +313,4 @@ Fitur dalam ruang lingkup PDF SIP bagian 4.2 telah diimplementasikan:
 2. **Lupa kata sandi** — dapat ditambahkan dengan `supabase.auth.resetPasswordForEmail`.
 3. **Foto profil** — kolom `avatar_url` sudah tersedia; perlu Supabase Storage.
 4. **Log aktivitas** — mencatat siapa mengubah role/status kapan.
-5. **Integrasi modul lain** — modul Operations perlu menyesuaikan tabel `users` sementara (`00_shared_stub.sql`) agar merujuk ke `public.profiles(id)` (uuid) dan menetapkan `roles` pada menunya.
+5. **Integrasi modul lain** — modul Operations sudah merujuk `public.profiles(id)` (uuid) dan memakai `roles` pada menunya; modul Corporate menyusul dengan pola yang sama.

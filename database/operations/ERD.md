@@ -4,12 +4,12 @@ Tabel bertanda **(Nuneu)** dimiliki modul User & Partner; di sini hanya sebagai 
 
 ```mermaid
 erDiagram
-    users ||--o{ project_members : "ditugaskan"
-    users ||--o{ project_clients : "klien/mitra"
-    users ||--o{ carts : "punya"
-    users ||--o{ orders : "memesan"
-    users ||--o{ documents : "mengunggah"
-    users ||--o{ reports : "membuat"
+    profiles ||--o{ project_members : "ditugaskan"
+    profiles ||--o{ project_clients : "klien/mitra"
+    profiles ||--o{ carts : "punya"
+    profiles ||--o{ orders : "memesan"
+    profiles ||--o{ documents : "mengunggah"
+    profiles ||--o{ reports : "membuat"
 
     projects ||--o{ project_members : ""
     projects ||--o{ project_clients : ""
@@ -17,7 +17,7 @@ erDiagram
     projects ||--o{ documents : "dokumen"
 
     documents ||--o{ document_access : "aturan akses"
-    roles ||--o{ document_access : ""
+    user_role ||--o{ document_access : ""
 
     product_categories ||--o{ products : ""
     products ||--o{ cart_items : ""
@@ -28,8 +28,8 @@ erDiagram
     orders ||--o{ order_status_logs : ""
     orders ||--o{ transactions : ""
 
-    users { bigint id PK }
-    roles { bigint id PK }
+    profiles { uuid id PK "= auth.users.id" }
+    user_role { enum role "admin|karyawan|partner|customer" }
     projects {
         bigint id PK
         varchar code UK
@@ -40,13 +40,13 @@ erDiagram
         date start_date
         date due_date
         bool is_published
-        bigint created_by FK
+        uuid created_by FK
     }
     project_members { bigint project_id FK
-        bigint user_id FK
+        uuid user_id FK
         varchar role_label }
     project_clients { bigint project_id FK
-        bigint client_id FK }
+        uuid client_id FK }
     project_updates {
         bigint id PK
         bigint project_id FK
@@ -60,12 +60,12 @@ erDiagram
         varchar title
         varchar file_path
         enum visibility
-        bigint uploaded_by FK
+        uuid uploaded_by FK
     }
     document_access {
         bigint document_id FK
-        bigint user_id FK
-        bigint role_id FK
+        uuid user_id FK
+        user_role role
         bool can_view
         bool can_download
     }
@@ -81,7 +81,7 @@ erDiagram
         bool is_active
     }
     carts { bigint id PK
-        bigint user_id FK
+        uuid user_id FK
         enum status }
     cart_items { bigint cart_id FK
         bigint product_id FK
@@ -89,7 +89,7 @@ erDiagram
     orders {
         bigint id PK
         varchar order_number UK
-        bigint customer_id FK
+        uuid customer_id FK
         enum status
         numeric total_amount
     }
@@ -103,7 +103,7 @@ erDiagram
     }
     order_status_logs { bigint order_id FK
         enum status
-        bigint changed_by FK }
+        uuid changed_by FK }
     transactions { bigint order_id FK
         enum type
         enum status
@@ -112,7 +112,7 @@ erDiagram
         varchar report_type
         jsonb parameters
         jsonb result
-        bigint generated_by FK }
+        uuid generated_by FK }
 ```
 
 ## Catatan keputusan
@@ -124,5 +124,8 @@ erDiagram
 | `project_updates.visible_to_client` | Klien/mitra hanya melihat progres yang diizinkan. |
 | `products.stock` boleh NULL | Pengelolaan stok belum diputuskan; NULL = tidak dikelola (cocok untuk layanan). |
 | `transactions` generik | Pembayaran online belum diputuskan perusahaan. |
-| Soft delete (`deleted_at`) | Dokumen SIP menyarankan arsip untuk data penting. |
+| Soft delete (`deleted_at`) untuk proyek | Dokumen SIP menyarankan arsip untuk data penting. Dokumen dihapus permanen bersama berkasnya agar tidak ada berkas yatim di Storage. |
 | `order_status_logs` (tabel tambahan) | Tidak ada di dokumen awal; dibutuhkan agar riwayat status terlihat — boleh dibuang bila tim tidak setuju. |
+| Relasi user ke `profiles(id)` (uuid) | Akun dikelola Supabase Auth (modul Nuneu); `document_access` memakai enum `user_role`, bukan tabel `roles`. |
+| Pesanan dibuat/diubah lewat RPC `checkout()` & `set_order_status()` | Cek stok, snapshot harga, total, dan log status terjadi dalam satu transaksi. |
+| Berkas dokumen di Supabase Storage (bucket privat `documents`) | Akses berkas mengikuti RLS tabel `documents`; unduh memakai signed URL 60 detik. |
