@@ -33,6 +33,7 @@ frontend/src/
     └── operations/       routes.jsx + pages/ + api/
 backend/                  (Laravel, menyusul)
 database/operations/      SQL modul Operations
+database/corporate/       SQL modul Corporate & Content
 docs/
 ```
 
