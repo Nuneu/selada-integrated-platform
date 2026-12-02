@@ -1,38 +1,56 @@
 import { useState } from 'react';
-import { DummyNotice } from '@/app/components/ui.jsx';
+import { api, fromForm } from '../api.js';
 
 export default function Contact() {
-  const [sent, setSent] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
 
-  // TODO (Devina): kirim ke POST /api/contact
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
-    setSent(true);
+    const form = e.currentTarget;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await api.sendInquiry(fromForm(e));
+      form.reset();
+      setMsg(['success', 'Pesan terkirim. Tim kami akan menghubungi Anda melalui email.']);
+    } catch (err) {
+      setMsg(['error', `Pesan gagal dikirim: ${err.message}`]);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <>
-      <DummyNotice module="Corporate & Content" owner="Devina" />
       <h1 style={{ marginBottom: 20 }}>Kontak</h1>
       <form className="card" style={{ maxWidth: 520 }} onSubmit={onSubmit}>
-        {sent && <div className="success-box">Pesan terkirim (dummy, belum tersimpan).</div>}
+        {msg && <div className={`${msg[0]}-box`} role="status">{msg[1]}</div>}
         <div className="field">
-          <label htmlFor="c-name">Nama</label>
-          <input id="c-name" className="input" required />
+          <label htmlFor="c-name">Nama *</label>
+          <input id="c-name" name="name" className="input" required maxLength={120} />
         </div>
         <div className="field">
-          <label htmlFor="c-email">Email</label>
-          <input id="c-email" type="email" className="input" required />
+          <label htmlFor="c-email">Email *</label>
+          <input id="c-email" name="email" type="email" className="input" required maxLength={160} />
+        </div>
+        <div className="field">
+          <label htmlFor="c-phone">Telepon</label>
+          <input id="c-phone" name="phone" type="tel" className="input" maxLength={30} />
+        </div>
+        <div className="field">
+          <label htmlFor="c-company">Perusahaan</label>
+          <input id="c-company" name="company" className="input" maxLength={160} />
         </div>
         <div className="field">
           <label htmlFor="c-subject">Subjek</label>
-          <input id="c-subject" className="input" required />
+          <input id="c-subject" name="subject" className="input" maxLength={200} />
         </div>
         <div className="field">
-          <label htmlFor="c-message">Pesan</label>
-          <textarea id="c-message" className="input" required />
+          <label htmlFor="c-message">Pesan *</label>
+          <textarea id="c-message" name="message" className="input" required minLength={5} maxLength={5000} rows={5} />
         </div>
-        <button className="btn btn-accent" type="submit">Kirim Pesan</button>
+        <button className="btn btn-accent" type="submit" disabled={busy}>{busy ? 'Mengirim…' : 'Kirim Pesan'}</button>
       </form>
     </>
   );

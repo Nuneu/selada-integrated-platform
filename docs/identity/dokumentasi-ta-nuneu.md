@@ -1,0 +1,316 @@
+# Dokumentasi Tugas Akhir — Modul User & Partner Management
+
+**Judul (rancangan):** Rancang Bangun Modul User dan Partner Management pada Selada Integrated Platform (SIP) Berbasis Web
+**PIC:** Nuneu
+**Proyek:** Selada Integrated Platform (SIP) — PT Selada Indonesia Produktif
+**Teknologi:** React.js (Vite), JavaScript, Supabase (Auth + PostgreSQL + Row Level Security)
+
+> Catatan: judul masih rancangan awal dan perlu disetujui pembimbing.
+
+---
+
+## 1. Latar Belakang dan Identifikasi Masalah
+
+### 1.1 Latar Belakang
+SIP menggabungkan Company Profile, User Portal, Project Management, dan E-Commerce dalam satu platform. Semua modul tersebut membutuhkan cara yang sama untuk mengetahui **siapa pengguna yang sedang mengakses** dan **apa saja yang boleh ia lakukan**. Modul User & Partner Management menjadi fondasi bersama: tanpa autentikasi dan pembagian hak akses, data proyek, pesanan, dan mitra perusahaan bisa dilihat atau diubah oleh pihak yang tidak berwenang.
+
+Selain pengguna internal (admin dan karyawan) dan pelanggan, PT Selada Indonesia Produktif juga bekerja sama dengan mitra (partner). Data mitra dan proses pengajuan kemitraan perlu dikelola secara terstruktur, bukan lewat catatan terpisah.
+
+### 1.2 Identifikasi Masalah
+1. Belum ada mekanisme login sehingga dashboard bisa dibuka siapa saja.
+2. Belum ada pengelolaan data pengguna (role, status aktif).
+3. Belum ada pembatasan hak akses berdasarkan peran pengguna.
+4. Data mitra dan pengajuan kemitraan belum tercatat dalam sistem.
+5. Pengguna belum dapat mengelola profil dan kata sandinya sendiri.
+
+## 2. Tujuan dan Manfaat Pengembangan
+
+### 2.1 Tujuan
+1. Membangun fitur autentikasi (daftar, masuk, keluar) yang aman.
+2. Membangun pengelolaan data pengguna oleh admin (ubah role, aktif/nonaktif).
+3. Membangun pengelolaan data mitra dan alur pengajuan kemitraan.
+4. Membangun halaman profil pengguna (ubah data diri dan kata sandi).
+5. Menerapkan Role-Based Access Control (RBAC) di antarmuka dan di database.
+6. Menyediakan dashboard yang menyesuaikan hak akses pengguna.
+
+### 2.2 Manfaat
+- **Perusahaan:** akses ke data internal terkendali; data mitra terpusat.
+- **Admin:** dapat mengatur pengguna dan meninjau pengajuan mitra dari satu tempat.
+- **Pengguna:** dapat mendaftar, masuk, dan mengelola profil secara mandiri.
+- **Tim pengembang:** modul lain (Corporate, Operations) cukup memakai `useAuth()` dan `RequireAuth` untuk mengetahui pengguna dan membatasi akses.
+
+## 3. Batasan Masalah
+1. Autentikasi memakai email dan kata sandi melalui Supabase Auth (tanpa login Google/OTP).
+2. Terdapat empat role tetap: **admin, karyawan, partner (mitra), customer (pelanggan)**. Satu pengguna memiliki satu role.
+3. Akun baru dibuat lewat halaman Daftar; role awal selalu *customer*. Admin tidak membuat akun langsung dari dashboard karena pembuatan akun Supabase dari sisi admin membutuhkan *service role key* yang tidak boleh berada di frontend.
+4. Admin pertama ditetapkan manual melalui SQL di Supabase.
+5. Penghapusan pengguna diganti dengan menonaktifkan akun (data tetap tersimpan).
+6. Unggah foto profil (`avatar_url`) belum diimplementasikan.
+7. Hak akses halaman modul lain (Operations, Corporate) ditentukan oleh pemilik modul masing-masing dengan mekanisme `roles` yang disediakan modul ini.
+
+## 4. Analisis Kebutuhan Sistem
+
+### 4.1 Aktor
+| Aktor | Keterangan |
+|---|---|
+| Pengunjung | Belum login; dapat mendaftar dan masuk. |
+| Customer (Pelanggan) | Pengguna umum; dapat mengajukan diri menjadi mitra. |
+| Partner (Mitra) | Customer yang pengajuannya disetujui; dapat melihat data mitranya. |
+| Karyawan | Staf internal perusahaan. |
+| Admin | Mengelola pengguna, role, mitra, dan pengajuan kemitraan. |
+
+### 4.2 Kebutuhan Fungsional
+| Kode | Kebutuhan | Aktor |
+|---|---|---|
+| F-01 | Mendaftar akun dengan nama, email, kata sandi | Pengunjung |
+| F-02 | Masuk dengan email dan kata sandi | Semua |
+| F-03 | Menolak login untuk akun nonaktif | Sistem |
+| F-04 | Keluar (logout) | Semua pengguna login |
+| F-05 | Halaman dashboard hanya bisa dibuka setelah login | Sistem |
+| F-06 | Melihat, mencari, mengubah role, dan mengaktif/nonaktifkan pengguna | Admin |
+| F-07 | Menambah, mengubah, mengaktif/nonaktifkan data mitra | Admin |
+| F-08 | Mengajukan kemitraan dan melihat status pengajuan | Customer |
+| F-09 | Menyetujui/menolak pengajuan; bila disetujui role berubah menjadi partner dan data mitra dibuat | Admin |
+| F-10 | Melihat data perusahaan mitra miliknya | Partner |
+| F-11 | Mengubah nama dan telepon; mengganti kata sandi | Semua pengguna login |
+| F-12 | Menu dan pintasan dashboard tampil sesuai role | Sistem |
+
+### 4.3 Kebutuhan Non-Fungsional
+| Kode | Kebutuhan |
+|---|---|
+| NF-01 | Hak akses ditegakkan di database (Row Level Security), bukan hanya disembunyikan di tampilan. |
+| NF-02 | Pengguna non-admin tidak bisa menaikkan role atau mengaktifkan akunnya sendiri. |
+| NF-03 | Kata sandi disimpan ter-hash oleh Supabase Auth; aplikasi tidak menyimpan kata sandi. |
+| NF-04 | Persetujuan pengajuan bersifat atomik (semua perubahan berhasil atau tidak sama sekali). |
+| NF-05 | Tampilan konsisten dengan identitas visual SIP dan responsif. |
+| NF-06 | Pesan kesalahan berbahasa Indonesia dan mudah dipahami. |
+
+## 5. Perancangan Sistem dan UI/UX
+
+### 5.1 Arsitektur
+```
+Browser (React + Vite)
+  ├── AuthProvider (modules/identity/auth.jsx) ── sesi + profil + role
+  ├── RequireAuth  ── penjaga route (login, akun aktif, role)
+  └── halaman modul ──► supabase-js ──► Supabase
+                                          ├── Auth (auth.users, sesi JWT)
+                                          └── PostgreSQL + RLS (profiles, partners, partner_applications)
+```
+Frontend berbicara langsung dengan Supabase memakai *anon key*. Keamanan tidak bergantung pada frontend: setiap query dicek oleh kebijakan RLS memakai identitas dari token JWT pengguna.
+
+### 5.2 Perancangan Database (ERD)
+```mermaid
+erDiagram
+    AUTH_USERS ||--|| PROFILES : "1:1 (trigger handle_new_user)"
+    PROFILES ||--o| PARTNERS : "akun mitra"
+    PROFILES ||--o{ PARTNER_APPLICATIONS : "mengajukan"
+    PROFILES ||--o{ PARTNER_APPLICATIONS : "meninjau (reviewed_by)"
+
+    PROFILES {
+        uuid id PK "= auth.users.id"
+        text full_name
+        text email
+        text phone
+        text avatar_url
+        enum role "admin|karyawan|partner|customer"
+        bool is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    PARTNERS {
+        uuid id PK
+        uuid profile_id FK "UNIQUE, boleh NULL"
+        text company_name
+        text contact_person
+        text contact_phone
+        text contact_email
+        text address
+        bool is_active
+    }
+    PARTNER_APPLICATIONS {
+        uuid id PK
+        uuid applicant_id FK
+        text company_name
+        text contact_person
+        text contact_phone
+        text contact_email
+        text message
+        enum status "pending|approved|rejected"
+        uuid reviewed_by FK
+        timestamptz reviewed_at
+    }
+```
+Skema lengkap: `database/identity/01_identity_schema.sql`.
+
+| Keputusan | Alasan |
+|---|---|
+| Memakai Supabase Auth, profil di tabel terpisah | Kata sandi, sesi, dan konfirmasi email ditangani layanan yang teruji; tabel `profiles` menyimpan data bisnis (role, telepon). |
+| Profil dibuat otomatis oleh trigger | Setiap akun pasti punya profil, tanpa bergantung pada frontend. |
+| `partners.profile_id` boleh NULL | Admin bisa mencatat mitra yang belum punya akun login. |
+| Akun dinonaktifkan, bukan dihapus | Riwayat data (pengajuan, pesanan) tetap utuh. |
+| Indeks unik pengajuan `pending` per user | Mencegah pengajuan ganda. |
+| Fungsi `review_partner_application` | Status pengajuan, data mitra, dan role berubah dalam satu transaksi. |
+
+### 5.3 Matriks Hak Akses (RBAC)
+| Fitur / Data | Admin | Karyawan | Partner | Customer |
+|---|:-:|:-:|:-:|:-:|
+| Dashboard Ringkasan | ✓ (+statistik) | ✓ | ✓ | ✓ |
+| Profil sendiri (lihat/ubah nama, telepon, sandi) | ✓ | ✓ | ✓ | ✓ |
+| Ubah role/status/email sendiri | ✓* | ✗ | ✗ | ✗ |
+| Halaman Pengguna (semua profil) | ✓ | ✗ | ✗ | ✗ |
+| Halaman Mitra (kelola mitra & pengajuan) | ✓ | ✗ | ✗ | ✗ |
+| Halaman Kemitraan | ✗ | ✗ | ✓ (lihat data mitra) | ✓ (ajukan) |
+| Data mitra milik sendiri | ✓ | ✗ | ✓ | ✗ |
+
+\* Di antarmuka, admin tidak bisa mengubah role/status akunnya sendiri agar tidak terkunci dari sistem.
+
+Penegakan dilakukan di dua lapis:
+1. **Antarmuka:** `RequireAuth roles={[...]}` pada route dan properti `roles` pada item menu (`DashboardLayout` menyembunyikan menu yang tidak berhak).
+2. **Database:** kebijakan RLS memakai fungsi `get_my_role()`; trigger `protect_profile_columns` mengembalikan kolom `role`, `is_active`, `email` ke nilai lama bila pengubahnya bukan admin.
+
+### 5.4 Alur Utama
+**Login**
+1. Pengguna mengisi email dan kata sandi → `supabase.auth.signInWithPassword`.
+2. Bila gagal: tampil "Email atau kata sandi salah."
+3. Bila berhasil, profil dicek; jika `is_active = false` sesi langsung dikeluarkan dan tampil "Akun dinonaktifkan".
+4. Diarahkan ke halaman yang tadi dituju (atau `/app`).
+
+**Pengajuan Kemitraan**
+1. Customer mengisi form di halaman Kemitraan → baris `partner_applications` berstatus `pending`.
+2. Admin membuka halaman Mitra → Setujui / Tolak.
+3. Setujui: status `approved`, baris `partners` dibuat, role customer berubah menjadi `partner`. Tolak: status `rejected`.
+4. Pengguna melihat status di halaman Kemitraan.
+
+### 5.5 Rancangan Halaman (UI/UX)
+| Halaman | URL | Isi |
+|---|---|---|
+| Masuk | `/login` | Form email + kata sandi, tautan Daftar, pesan galat |
+| Daftar | `/register` | Nama, email, kata sandi + konfirmasi |
+| Ringkasan | `/app` | Sapaan + role; statistik (admin); pintasan sesuai role |
+| Pengguna | `/app/users` | Tabel pengguna, pencarian, pilihan role, tombol status |
+| Mitra | `/app/partners` | Pengajuan menunggu, daftar mitra (tambah/ubah/nonaktif), riwayat pengajuan |
+| Kemitraan | `/app/partnership` | Form pengajuan (customer) / data mitra (partner) + riwayat |
+| Profil | `/app/profile` | Data akun + ganti kata sandi |
+
+Topbar dashboard menampilkan nama, role, avatar inisial, dan tombol Keluar. Tampilan memakai komponen dan warna bersama SIP (`theme.css`, biru `#3b82f6`, kuning `#facc15`).
+
+> Tempelkan tangkapan layar tiap halaman di sini untuk laporan.
+
+## 6. Implementasi Fitur
+
+### 6.1 Struktur Berkas
+| Berkas | Fungsi |
+|---|---|
+| `frontend/src/app/lib/supabase.js` | Klien Supabase bersama + helper `must()` |
+| `frontend/src/modules/identity/auth.jsx` | `AuthProvider`, `useAuth`, `RequireAuth`, daftar `ROLE` |
+| `frontend/src/modules/identity/routes.jsx` | Route + menu modul beserta `roles` |
+| `frontend/src/modules/identity/pages/Login.jsx` | Halaman masuk |
+| `frontend/src/modules/identity/pages/Register.jsx` | Halaman daftar |
+| `frontend/src/modules/identity/pages/Overview.jsx` | Dashboard per role |
+| `frontend/src/modules/identity/pages/Users.jsx` | Manajemen pengguna |
+| `frontend/src/modules/identity/pages/Partners.jsx` | Manajemen mitra & pengajuan |
+| `frontend/src/modules/identity/pages/Partnership.jsx` | Pengajuan/data kemitraan pengguna |
+| `frontend/src/modules/identity/pages/Profile.jsx` | Profil & ganti kata sandi |
+| `frontend/src/app/App.jsx` | `/app` dibungkus `AuthProvider` + `RequireAuth` |
+| `frontend/src/app/components/DashboardLayout.jsx` | Menu difilter per role, info pengguna, tombol Keluar |
+| `database/identity/01_identity_schema.sql` | Skema, fungsi, trigger, dan RLS |
+
+### 6.2 Potongan Kode Penting
+**Penjaga route (RBAC antarmuka)** — `auth.jsx`
+```jsx
+export function RequireAuth({ roles, children }) {
+  const { loading, session, profile } = useAuth();
+  if (loading) return <div className="card state">Memuat…</div>;
+  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!profile?.is_active) return /* pesan akun nonaktif */;
+  if (roles && !roles.includes(profile.role)) return /* pesan tidak punya akses */;
+  return children;
+}
+```
+**Pemakaian di route** — `routes.jsx`
+```jsx
+{ path: 'users', element: <RequireAuth roles={['admin']}><Users /></RequireAuth> },
+```
+**RLS (RBAC database)**
+```sql
+create policy profiles_select on public.profiles for select
+  using (id = auth.uid() or public.get_my_role() = 'admin');
+```
+**Persetujuan atomik** — dipanggil dari frontend:
+```js
+await supabase.rpc('review_partner_application', { p_id: a.id, p_approve: true });
+```
+
+### 6.3 Panduan untuk Modul Lain
+- Data pengguna: `const { profile, role } = useAuth();` (import dari `@/modules/identity/auth.jsx`).
+- Batasi menu: tambahkan `roles: ['admin', 'karyawan']` pada item `dashboardNav`.
+- Batasi halaman: bungkus elemen route dengan `<RequireAuth roles={[...]}>`.
+- Relasi tabel ke pengguna: `references public.profiles(id)` (tipe `uuid`).
+
+### 6.4 Menjalankan
+1. `frontend/.env` berisi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`.
+2. `cd frontend && npm install && npm run dev` → buka `http://localhost:5173/register`.
+3. Jadikan akun pertama admin lewat SQL Editor Supabase:
+   `update public.profiles set role = 'admin' where email = '<email>';`
+4. Bila konfirmasi email aktif di Supabase (Authentication → Providers → Email), konfirmasi dulu email sebelum login.
+
+## 7. Pengujian Sistem
+
+### 7.1 Pengujian Database (sudah dijalankan)
+Diuji langsung di database Supabase dalam satu transaksi yang dibatalkan (data uji tidak tersimpan), dengan mensimulasikan token JWT customer dan admin.
+
+| No | Skenario | Hasil yang diharapkan | Hasil |
+|---|---|---|---|
+| D-01 | Akun baru dibuat di `auth.users` | Baris `profiles` otomatis dibuat, role `customer` | Berhasil |
+| D-02 | Customer mengirim pengajuan kemitraan | Baris `partner_applications` status `pending` | Berhasil |
+| D-03 | Customer mengubah role dirinya menjadi `admin` | Diabaikan; role tetap `customer` | Berhasil |
+| D-04 | Customer memanggil `review_partner_application` | Ditolak: "Hanya admin yang boleh meninjau pengajuan" | Berhasil |
+| D-05 | Admin menyetujui pengajuan | Role menjadi `partner`, 1 baris `partners` dibuat | Berhasil |
+| D-06 | Security advisor Supabase setelah perbaikan | Fungsi trigger tidak bisa dipanggil lewat API; tidak ada akses anonim | Berhasil (sisa 2 peringatan disengaja: `get_my_role` hanya mengembalikan role sendiri, `review_partner_application` memeriksa admin di dalam fungsi) |
+
+### 7.2 Pengujian Fungsional Antarmuka (Black Box)
+Isi kolom Hasil saat pengujian di browser.
+
+| No | Skenario | Langkah | Hasil yang diharapkan | Hasil |
+|---|---|---|---|---|
+| U-01 | Daftar akun | Isi form /register dengan data valid | Akun dibuat; masuk ke /app atau diminta konfirmasi email | |
+| U-02 | Daftar dengan sandi tidak sama | Isi konfirmasi berbeda | Pesan "Konfirmasi kata sandi tidak sama." | |
+| U-03 | Daftar email terpakai | Pakai email yang sudah ada | Pesan galat, akun tidak dibuat | |
+| U-04 | Login benar | Email + sandi valid | Masuk ke /app | |
+| U-05 | Login salah | Sandi salah | "Email atau kata sandi salah." | |
+| U-06 | Login akun nonaktif | Akun dinonaktifkan admin | "Akun dinonaktifkan. Hubungi admin." | |
+| U-07 | Akses /app tanpa login | Buka /app/users langsung | Diarahkan ke /login, setelah login kembali ke /app/users | |
+| U-08 | Customer buka /app/users | Ketik URL manual | "Kamu tidak punya akses ke halaman ini." | |
+| U-09 | Menu sesuai role | Login sebagai tiap role | Menu Pengguna/Mitra hanya tampil untuk admin | |
+| U-10 | Admin ubah role | Pilih role lain di tabel | Pesan sukses, role berubah | |
+| U-11 | Admin nonaktifkan pengguna | Klik badge Aktif | Badge menjadi Nonaktif | |
+| U-12 | Admin tidak bisa ubah akun sendiri | Lihat baris akun admin | Pilihan role & status nonaktif (disabled) | |
+| U-13 | Cari pengguna | Ketik nama/email | Tabel tersaring | |
+| U-14 | Customer ajukan kemitraan | Isi form Kemitraan | Status Menunggu; form tidak tampil lagi | |
+| U-15 | Admin setujui pengajuan | Klik Setujui | Mitra muncul di Daftar Mitra; role pemohon jadi Mitra | |
+| U-16 | Admin tolak pengajuan | Klik Tolak | Status Ditolak di riwayat | |
+| U-17 | Admin tambah/ubah mitra | Form + Mitra Baru / Ubah | Data tersimpan di tabel | |
+| U-18 | Ubah profil | Ganti nama/telepon | Pesan sukses, nama di topbar berubah | |
+| U-19 | Ganti kata sandi | Isi sandi baru 2x | Pesan sukses; login berikutnya pakai sandi baru | |
+| U-20 | Logout | Klik Keluar | Kembali ke /login, /app tidak bisa dibuka | |
+
+## 8. Hasil dan Evaluasi Pengembangan
+
+### 8.1 Hasil
+Fitur dalam ruang lingkup PDF SIP bagian 4.2 telah diimplementasikan:
+
+| Ruang lingkup | Status |
+|---|---|
+| Authentication dan Login | Selesai (daftar, masuk, keluar, cek akun nonaktif) |
+| User Management | Selesai (lihat, cari, ubah role, aktif/nonaktif) |
+| Partner Management | Selesai (CRUD mitra, alur pengajuan & persetujuan) |
+| User Profile | Selesai (ubah data diri, ganti kata sandi) |
+| Role-Based Access Control | Selesai (antarmuka + RLS database) |
+| Dashboard berdasarkan hak akses | Selesai (menu, statistik admin, pintasan per role) |
+
+### 8.2 Evaluasi dan Pengembangan Lanjutan
+1. **Pembuatan akun oleh admin** — perlu Supabase Edge Function dengan *service role key* (tidak boleh di frontend).
+2. **Lupa kata sandi** — dapat ditambahkan dengan `supabase.auth.resetPasswordForEmail`.
+3. **Foto profil** — kolom `avatar_url` sudah tersedia; perlu Supabase Storage.
+4. **Log aktivitas** — mencatat siapa mengubah role/status kapan.
+5. **Integrasi modul lain** — modul Operations sudah merujuk `public.profiles(id)` (uuid) dan memakai `roles` pada menunya; modul Corporate menyusul dengan pola yang sama.
