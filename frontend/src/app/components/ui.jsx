@@ -39,15 +39,6 @@ export function Progress({ value }) {
   );
 }
 
-// Penanda halaman dummy. HAPUS pemakaiannya saat halaman asli selesai.
-export function DummyNotice({ module, owner }) {
-  return (
-    <div className="dummy-notice">
-      Halaman dummy · modul {module} (milik {owner}). Ganti dengan versi asli.
-    </div>
-  );
-}
-
 // Menangani loading / error / empty state secara konsisten
 export function AsyncState({ loading, error, empty, onRetry, children }) {
   if (loading) return <div className="card state">Memuat data…</div>;

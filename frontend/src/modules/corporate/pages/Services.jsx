@@ -1,5 +1,3 @@
-import { DummyNotice } from '@/app/components/ui.jsx';
-
 const SERVICES = [
   { name: 'Pengembangan Web', desc: 'Profil perusahaan, sistem informasi, dan portal web.' },
   { name: 'Aplikasi Mobile', desc: 'Aplikasi Android/iOS untuk kebutuhan operasional.' },
@@ -10,7 +8,6 @@ const SERVICES = [
 export default function Services() {
   return (
     <>
-      <DummyNotice module="Perusahaan & Konten" owner="Devina" />
       <h1 style={{ marginBottom: 20 }}>Layanan</h1>
       <div className="grid-cards">
         {SERVICES.map((s) => (

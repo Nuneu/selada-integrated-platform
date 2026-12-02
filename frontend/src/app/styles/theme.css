@@ -247,10 +247,6 @@ textarea.input { min-height: 120px; resize: vertical; }
 .auth-logo { display: block; width: 48px; height: 48px; margin: 0 auto; object-fit: contain; object-position: center; }
 .auth-card h1 { font-size: 20px; margin: 14px 0 4px; }
 
-.dummy-notice {
-  border: 1px dashed var(--yellow); background: var(--yellow-soft); color: var(--yellow);
-  padding: 8px 14px; border-radius: 10px; font-size: 12px; margin-bottom: 18px;
-}
 .success-box {
   border: 1px solid rgba(52,211,153,.4); background: rgba(52,211,153,.1); color: var(--success);
   padding: 12px 14px; border-radius: 10px; margin-bottom: 14px;

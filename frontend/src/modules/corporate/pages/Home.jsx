@@ -1,3 +1,8 @@
+import { Link } from 'react-router-dom';
+import { api } from '../api.js';
+import { useApi } from '@/app/hooks/useApi.js';
+import { tanggal } from '@/app/lib/format.js';
+
 const VALUES = [
   { number: '01', title: 'Nama nilai', text: 'Deskripsi nilai perusahaan akan ditambahkan.' },
   { number: '02', title: 'Nama nilai', text: 'Deskripsi nilai perusahaan akan ditambahkan.' },
@@ -11,17 +16,14 @@ const SERVICES = [
   { number: '03', title: 'Nama layanan', text: 'Deskripsi layanan resmi akan ditambahkan.' },
 ];
 
-const PROJECTS = [
-  { number: '01', style: 'project-visual-blue' },
-  { number: '02', style: 'project-visual-yellow' },
-  { number: '03', style: 'project-visual-mix' },
-];
+// Gaya visual kartu bergiliran (data asli dari Supabase).
+const PROJECT_STYLES = ['project-visual-blue', 'project-visual-yellow', 'project-visual-mix'];
+const nomor = (i) => String(i + 1).padStart(2, '0');
+const articleVisual = (i) => `article-visual-${nomor(i % 3)}`;
 
-const ARTICLES = [
-  { number: '01' },
-  { number: '02' },
-  { number: '03' },
-];
+function EmptyNote({ loading, error, text }) {
+  return <p style={{ color: 'var(--muted)' }}>{loading ? 'Memuat…' : error ? `Gagal memuat: ${error}` : text}</p>;
+}
 
 function ArrowIcon() {
   return (
@@ -42,6 +44,9 @@ function SectionHeading({ id, eyebrow, title, description }) {
 }
 
 export default function Home() {
+  const projects = useApi(api.getPortfolio);
+  const articles = useApi(() => api.getPublishedArticles(3));
+
   return (
     <div className="corporate-home" id="top">
       <section className="corporate-hero" aria-labelledby="hero-title">
@@ -166,25 +171,29 @@ export default function Home() {
           id="portfolio-title"
           eyebrow="05 / KARYA PILIHAN"
           title="Portofolio"
-          description="Contoh tampilan portofolio. Detail proyek dan dokumentasi resmi belum tersedia."
+          description="Proyek yang telah kami selesaikan bersama klien."
         />
-        <div className="portfolio-grid">
-          {PROJECTS.map((project) => (
-            <article className="project-card" key={project.number}>
-              <div className={`project-visual ${project.style}`} aria-hidden="true">
-                <span className="project-visual-frame" />
-                <span className="project-visual-orb" />
-                <span className="project-visual-label">PRATINJAU PROYEK</span>
-              </div>
-              <div className="project-card-meta">
-                <span className="metadata-label">CONTOH / {project.number}</span>
-                <span className="metadata-label">PORTOFOLIO</span>
-              </div>
-              <h3>Nama proyek akan ditambahkan</h3>
-              <p>Informasi proyek resmi akan ditampilkan di sini.</p>
-            </article>
-          ))}
-        </div>
+        {!projects.data?.length ? (
+          <EmptyNote {...projects} text="Portofolio proyek akan segera ditampilkan." />
+        ) : (
+          <div className="portfolio-grid">
+            {projects.data.map((project, i) => (
+              <article className="project-card" key={project.id}>
+                <div className={`project-visual ${PROJECT_STYLES[i % 3]}`} aria-hidden="true">
+                  <span className="project-visual-frame" />
+                  <span className="project-visual-orb" />
+                  <span className="project-visual-label">{project.code}</span>
+                </div>
+                <div className="project-card-meta">
+                  <span className="metadata-label">PROYEK / {nomor(i)}</span>
+                  <span className="metadata-label">{project.finished_at ? tanggal(project.finished_at) : 'SELESAI'}</span>
+                </div>
+                <h3>{project.name}</h3>
+                {project.description && <p>{project.description}</p>}
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="corporate-section articles-section" id="news" aria-labelledby="news-title">
@@ -192,36 +201,42 @@ export default function Home() {
           id="news-title"
           eyebrow="06 / WAWASAN"
           title="Berita & Artikel Terbaru"
-          description="Berita dan artikel perusahaan akan ditampilkan setelah konten resmi tersedia."
+          description="Kabar terbaru dan wawasan dari PT Selada Indonesia Produktif."
         />
-        <div className="articles-grid">
-          {ARTICLES.map((article) => (
-            <article className="article-card" key={article.number}>
-              <div className={`article-visual article-visual-${article.number}`} aria-hidden="true">
-                <span className="article-visual-type">SIP / JURNAL</span>
-              </div>
-              <div className="article-meta">
-                <span className="metadata-label">ARTIKEL</span>
-                <span className="metadata-label">TANGGAL MENYUSUL</span>
-              </div>
-              <h3>Judul artikel akan ditambahkan</h3>
-              <p>Ringkasan konten resmi akan ditambahkan di sini.</p>
-              <span className="article-placeholder">KONTEN CONTOH · {article.number}</span>
-            </article>
-          ))}
-        </div>
+        {!articles.data?.length ? (
+          <EmptyNote {...articles} text="Belum ada berita yang diterbitkan." />
+        ) : (
+          <div className="articles-grid">
+            {articles.data.map((article, i) => (
+              <article className="article-card" key={article.id}>
+                <div
+                  className={`article-visual ${articleVisual(i)}`} aria-hidden="true"
+                  style={article.cover_url ? { backgroundImage: `url("${encodeURI(article.cover_url)}")`, backgroundSize: 'cover' } : undefined}
+                >
+                  <span className="article-visual-type">SIP / JURNAL</span>
+                </div>
+                <div className="article-meta">
+                  <span className="metadata-label">ARTIKEL</span>
+                  <span className="metadata-label">{tanggal(article.published_at)}</span>
+                </div>
+                <h3>{article.title}</h3>
+                {article.excerpt && <p>{article.excerpt}</p>}
+                <Link className="article-placeholder" to={`/berita/${article.slug}`}>BACA SELENGKAPNYA →</Link>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="corporate-contact" id="contact" aria-labelledby="contact-title">
         <div>
           <span className="corporate-eyebrow">07 / HUBUNGI KAMI</span>
           <h2 id="contact-title">Mari melangkah lebih jauh bersama.</h2>
-          <p>Informasi kontak resmi PT Selada Indonesia Produktif akan ditambahkan di sini.</p>
+          <p>Ceritakan kebutuhan Anda, tim kami akan segera menghubungi.</p>
         </div>
-        <div className="contact-placeholder">
-          <span className="contact-placeholder-dot" />
-          Kanal kontak segera tersedia
-        </div>
+        <Link className="corporate-button corporate-button-primary" to="/kontak">
+          Kirim pesan <ArrowIcon />
+        </Link>
       </section>
     </div>
   );
