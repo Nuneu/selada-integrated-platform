@@ -13,7 +13,8 @@ import Reports from './pages/Reports.jsx';
 
 const STAFF = ['admin', 'karyawan'];
 const PROJECT = [...STAFF, 'partner'];
-const BUYER = ['customer', 'partner'];
+const BUYER = ['partner']; // Pelanggan tidak boleh melihat katalog (Dokumentasi Alur 7.1)
+const CATALOG = [...STAFF, 'partner'];
 
 const only = (roles, el) => <RequireAuth roles={roles}>{el}</RequireAuth>;
 
@@ -22,7 +23,7 @@ export const dashboardRoutes = [
   { path: 'projects', element: only(PROJECT, <Projects />) },
   { path: 'projects/:id', element: only(PROJECT, <ProjectDetail />) },
   { path: 'documents', element: only(PROJECT, <Documents />) },
-  { path: 'products', element: <Products /> },
+  { path: 'products', element: only(CATALOG, <Products />) },
   { path: 'cart', element: only(BUYER, <Cart />) },
   { path: 'orders', element: <Orders /> },
   { path: 'reports', element: only(STAFF, <Reports />) },
@@ -34,7 +35,7 @@ export const dashboardNav = {
     { to: '/app/operations', label: 'Ringkasan Operasi', roles: STAFF },
     { to: '/app/projects', label: 'Proyek', roles: PROJECT },
     { to: '/app/documents', label: 'Dokumen', roles: PROJECT },
-    { to: '/app/products', label: 'Katalog Produk' },
+    { to: '/app/products', label: 'Katalog Produk', roles: CATALOG },
     { to: '/app/cart', label: 'Keranjang', roles: BUYER },
     { to: '/app/orders', label: 'Pesanan' },
     { to: '/app/reports', label: 'Laporan', roles: STAFF },
