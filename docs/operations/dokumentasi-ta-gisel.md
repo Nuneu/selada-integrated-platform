@@ -39,7 +39,7 @@ Tanpa sistem terpusat, progres proyek dilaporkan lewat pesan pribadi, dokumen pr
 - **Perusahaan:** proyek, dokumen, dan penjualan terpusat; laporan tersedia kapan saja.
 - **Admin/Karyawan:** mencatat progres dan memproses pesanan dari satu dashboard.
 - **Mitra (klien proyek):** memantau progres dan dokumen proyeknya tanpa harus bertanya manual.
-- **Pelanggan:** melihat katalog, memesan, dan memantau status pesanan sendiri.
+- **Mitra:** melihat katalog, memesan, dan memantau status pesanan sendiri. Pelanggan tidak dapat melihat katalog (Dokumentasi Alur 7.1).
 - **Modul Corporate (Devina):** dapat menampilkan portofolio dari proyek yang ditandai `is_published`.
 
 ## 3. Batasan Masalah
@@ -60,7 +60,7 @@ Tanpa sistem terpusat, progres proyek dilaporkan lewat pesan pribadi, dokumen pr
 | Admin | Mengelola proyek, penugasan, dokumen, katalog, pesanan, dan laporan. |
 | Karyawan | Menambah progres proyek yang ditugaskan, mengunggah dokumen, memproses pesanan, melihat laporan. |
 | Partner (Mitra/Klien) | Memantau proyek dan dokumen bersama miliknya; dapat memesan produk. |
-| Customer (Pelanggan) | Melihat katalog, mengisi keranjang, checkout, dan memantau/membatalkan pesanan sendiri. |
+| Customer (Pelanggan) | Tidak dapat melihat katalog maupun memesan (Dokumentasi Alur 7.1). Katalog, keranjang, dan checkout hanya untuk Mitra; admin/karyawan dapat melihat katalog. |
 | Pengunjung | Belum login; hanya dapat membaca katalog produk aktif (untuk website publik). |
 
 ### 4.2 Kebutuhan Fungsional
@@ -164,8 +164,8 @@ Lapis antarmuka: `roles` pada `dashboardNav` dan `RequireAuth` di `modules/opera
 5. Proyek selesai dapat ditampilkan di portofolio website (`is_published`).
 
 **Pemesanan**
-1. Pelanggan membuka Katalog → + Keranjang (keranjang aktif dibuat otomatis).
-2. Di Keranjang, pelanggan mengubah jumlah lalu mengisi data pemesan → Checkout.
+1. Mitra membuka Katalog → + Keranjang (keranjang aktif dibuat otomatis).
+2. Di Keranjang, mitra mengubah jumlah lalu mengisi data pemesan → Checkout.
 3. RPC `checkout` mengunci produk, memeriksa stok & status aktif, membuat `orders` + `order_items` (snapshot harga), mengurangi stok, menghitung total, mencatat log "Pesanan dibuat", dan menutup keranjang. Gagal di satu langkah = semua dibatalkan.
 4. Staf mengubah status: Menunggu → Dikonfirmasi → Diproses → Selesai. Setiap perubahan tercatat di `order_status_logs`.
 5. Pelanggan dapat membatalkan pesanan yang masih Menunggu; stok dikembalikan. Pesanan Selesai/Dibatalkan tidak dapat diubah lagi.
@@ -286,29 +286,29 @@ Isi kolom Hasil saat pengujian di browser.
 
 | No | Skenario | Langkah | Hasil yang diharapkan | Hasil |
 |---|---|---|---|---|
-| O-01 | Menu sesuai role | Login tiap role | Customer tidak melihat Proyek/Dokumen/Laporan; admin tidak melihat Keranjang | |
-| O-02 | Akses halaman tanpa hak | Customer buka `/app/reports` | "Kamu tidak punya akses ke halaman ini." | |
-| O-03 | Buat proyek | Admin isi form Proyek Baru | Pindah ke detail proyek | |
-| O-04 | Kode proyek ganda | Pakai kode yang sudah ada | "Kode proyek sudah dipakai." | |
-| O-05 | Tugaskan staf & klien | Admin pilih karyawan dan mitra | Nama muncul di kartu Staf/Klien | |
-| O-06 | Tambah progres | Karyawan anggota isi progres 40% | Timeline bertambah, progres proyek 40% | |
-| O-07 | Progres untuk klien | Mitra buka proyek | Hanya progres bertanda "tampil ke klien" | |
-| O-08 | Tampilkan di portofolio | Admin, proyek Selesai | Tombol berubah "Sembunyikan dari portofolio" | |
-| O-09 | Unggah dokumen | Staf unggah PDF < 10 MB | Dokumen muncul di tabel | |
-| O-10 | Berkas > 10 MB | Pilih berkas besar | "Ukuran berkas maksimal 10 MB." | |
-| O-11 | Unduh dokumen | Klik Unduh | Berkas terunduh | |
-| O-12 | Akses dokumen mitra | Mitra buka Dokumen | Hanya dokumen *Dibagikan* proyeknya | |
-| O-13 | Tambah/ubah produk | Admin isi form | Kartu produk baru/berubah | |
-| O-14 | Nonaktifkan produk | Admin klik Nonaktifkan | Produk hilang dari katalog pelanggan | |
-| O-15 | Tambah ke keranjang | Pelanggan klik + Keranjang 2x | Jumlah di keranjang 2 | |
-| O-16 | Ubah jumlah & hapus item | Ubah angka / klik Hapus | Subtotal & total berubah | |
-| O-17 | Checkout | Isi data pemesan, Checkout | Pesan "Pesanan ORD-… dibuat", keranjang kosong | |
-| O-18 | Checkout melebihi stok | Jumlah > stok | Pesan stok tidak cukup, pesanan tidak dibuat | |
-| O-19 | Harga snapshot | Admin ubah harga setelah pesanan | Detail pesanan lama tetap harga lama | |
-| O-20 | Ubah status | Staf ubah ke Diproses lalu Selesai | Badge berubah, riwayat status bertambah | |
-| O-21 | Batalkan pesanan | Pelanggan klik Batalkan (Menunggu) | Status Dibatalkan, stok kembali | |
-| O-22 | Laporan per periode | Pilih tanggal | Angka pesanan/pendapatan menyesuaikan | |
-| O-23 | Ekspor CSV | Klik Ekspor CSV | File CSV terunduh, muncul di Riwayat Ekspor | |
+| O-01 | Menu sesuai role | Login tiap role | Customer tidak melihat Proyek/Dokumen/Laporan/Katalog/Keranjang; admin tidak melihat Keranjang | Berhasil |
+| O-02 | Akses halaman tanpa hak | Customer buka `/app/reports` | "Kamu tidak punya akses ke halaman ini." | Berhasil |
+| O-03 | Buat proyek | Admin isi form Proyek Baru | Pindah ke detail proyek | Berhasil |
+| O-04 | Kode proyek ganda | Pakai kode yang sudah ada | "Kode proyek sudah dipakai." | Berhasil |
+| O-05 | Tugaskan staf & klien | Admin pilih karyawan dan mitra | Nama muncul di kartu Staf/Klien | Berhasil |
+| O-06 | Tambah progres | Karyawan anggota isi progres 40% | Timeline bertambah, progres proyek 40% | Berhasil |
+| O-07 | Progres untuk klien | Mitra buka proyek | Hanya progres bertanda "tampil ke klien" | Berhasil |
+| O-08 | Tampilkan di portofolio | Admin, proyek Selesai | Tombol berubah "Sembunyikan dari portofolio" | Berhasil |
+| O-09 | Unggah dokumen | Staf unggah PDF < 10 MB | Dokumen muncul di tabel | Berhasil |
+| O-10 | Berkas > 10 MB | Pilih berkas besar | "Ukuran berkas maksimal 10 MB." | Berhasil |
+| O-11 | Unduh dokumen | Klik Unduh | Berkas terunduh | Berhasil |
+| O-12 | Akses dokumen mitra | Mitra buka Dokumen | Hanya dokumen *Dibagikan* proyeknya | Berhasil |
+| O-13 | Tambah/ubah produk | Admin isi form | Kartu produk baru/berubah | Berhasil |
+| O-14 | Nonaktifkan produk | Admin klik Nonaktifkan | Produk hilang dari katalog pelanggan | Berhasil |
+| O-15 | Tambah ke keranjang | Mitra klik + Keranjang 2x | Jumlah di keranjang 2 | Berhasil |
+| O-16 | Ubah jumlah & hapus item | Ubah angka / klik Hapus | Subtotal & total berubah | Berhasil |
+| O-17 | Checkout | Isi data pemesan, Checkout | Pesan "Pesanan ORD-… dibuat", keranjang kosong | Berhasil |
+| O-18 | Checkout melebihi stok | Jumlah > stok | Pesan stok tidak cukup, pesanan tidak dibuat | Berhasil |
+| O-19 | Harga snapshot | Admin ubah harga setelah pesanan | Detail pesanan lama tetap harga lama | Berhasil |
+| O-20 | Ubah status | Staf ubah ke Diproses lalu Selesai | Badge berubah, riwayat status bertambah | Berhasil |
+| O-21 | Batalkan pesanan | Pelanggan klik Batalkan (Menunggu) | Status Dibatalkan, stok kembali | Berhasil |
+| O-22 | Laporan per periode | Pilih tanggal | Angka pesanan/pendapatan menyesuaikan | Berhasil |
+| O-23 | Ekspor CSV | Klik Ekspor CSV | File CSV terunduh, muncul di Riwayat Ekspor | Berhasil |
 
 ## 8. Hasil dan Evaluasi Pengembangan
 
