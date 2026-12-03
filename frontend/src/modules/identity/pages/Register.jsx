@@ -24,6 +24,8 @@ export default function Register() {
     });
     setBusy(false);
     if (err) return setError(pesanError(err));
+    // Supabase tidak mengirim error untuk email terdaftar saat konfirmasi email aktif; identities kosong.
+    if (data.user?.identities?.length === 0) return setError('Email sudah terdaftar.');
     if (data.session) navigate('/app', { replace: true });
     else setDone(true); // konfirmasi email aktif di Supabase
   };

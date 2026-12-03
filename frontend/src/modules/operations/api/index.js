@@ -91,12 +91,16 @@ export const api = {
         .eq('status', 'active').maybeSingle(),
     ),
 
-  async addToCart(product_id, quantity = 1) {
+  // stock null = layanan (tanpa batas). Batas final tetap dicek di checkout().
+  async addToCart(product_id, quantity = 1, stock = null) {
     let cart = await must(supabase.from('carts').select('id').eq('status', 'active').maybeSingle());
     if (!cart) cart = await must(supabase.from('carts').insert({}).select('id').single());
     const item = await must(
       supabase.from('cart_items').select('id, quantity').eq('cart_id', cart.id).eq('product_id', product_id).maybeSingle(),
     );
+    if (stock != null && (item?.quantity ?? 0) + quantity > stock) {
+      throw new Error(`Stok tidak cukup (sisa ${stock}).`);
+    }
     return item
       ? must(supabase.from('cart_items').update({ quantity: item.quantity + quantity }).eq('id', item.id))
       : must(supabase.from('cart_items').insert({ cart_id: cart.id, product_id, quantity }));

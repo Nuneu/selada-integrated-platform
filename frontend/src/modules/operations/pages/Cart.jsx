@@ -17,6 +17,11 @@ export default function Cart() {
 
   const setQty = async (l, qty) => {
     setMsg(null);
+    const stock = l.products.stock;
+    if (stock != null && qty > stock) {
+      setMsg(['error', `Stok "${l.products.name}" tidak cukup (sisa ${stock}).`]);
+      qty = stock;
+    }
     try {
       await api.setCartQty(l.id, qty);
     } catch (err) {
@@ -64,7 +69,12 @@ export default function Cart() {
                           type="number" className="input" style={{ width: 80 }} min={1}
                           max={l.products.stock ?? undefined} defaultValue={l.quantity}
                           aria-label={`Jumlah ${l.products.name}`}
-                          onBlur={(e) => Number(e.target.value) !== l.quantity && setQty(l, Math.max(1, Number(e.target.value) || 1))}
+                          onBlur={(e) => {
+                            const q = Math.max(1, Number(e.target.value) || 1);
+                            if (q === l.quantity) return;
+                            e.target.value = Math.min(q, l.products.stock ?? q); // input tak terkontrol, samakan tampilannya
+                            setQty(l, q);
+                          }}
                         />
                       </td>
                       <td className="num">{rupiah(l.products.price * l.quantity)}</td>

@@ -357,8 +357,9 @@ create policy product_categories_select on public.product_categories for select 
   using (true);
 create policy product_categories_admin_all on public.product_categories for all to authenticated
   using (public.get_my_role() = 'admin') with check (public.get_my_role() = 'admin');
-create policy products_select on public.products for select to anon, authenticated
-  using (is_active and deleted_at is null);
+-- Pelanggan & pengunjung tidak boleh melihat katalog (Dokumentasi Alur 7.1).
+create policy products_select on public.products for select to authenticated
+  using (is_active and deleted_at is null and public.get_my_role() in ('admin', 'karyawan', 'partner'));
 create policy products_admin_all on public.products for all to authenticated
   using (public.get_my_role() = 'admin') with check (public.get_my_role() = 'admin');
 
@@ -410,6 +411,7 @@ declare
   r       record;
 begin
   if public.get_my_role() is null then raise exception 'Harus login dengan akun aktif.'; end if;
+  if public.get_my_role() = 'customer' then raise exception 'Pelanggan tidak dapat memesan produk.'; end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Nama pemesan wajib diisi.'; end if;
 
   select id into v_cart from public.carts

@@ -1,9 +1,11 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import logoSip from '@/assets/logo-sip.png';
+import { useAuth } from '@/modules/identity/auth.jsx';
 
 // Kerangka website publik (navbar + footer). Menu datang dari modul Corporate.
 export default function PublicLayout({ nav }) {
   const { pathname, hash } = useLocation();
+  const { session } = useAuth();
   const activeSection = pathname === '/layanan'
     ? '/#services'
     : pathname === '/kontak'
@@ -36,7 +38,9 @@ export default function PublicLayout({ nav }) {
               </a>
             );
           })}
-          <Link to="/login" className="btn btn-primary">Masuk</Link>
+          {session
+            ? <Link to="/app" className="btn btn-primary">Dasbor</Link>
+            : <Link to="/login" className="btn btn-primary">Masuk</Link>}
         </nav>
       </header>
 

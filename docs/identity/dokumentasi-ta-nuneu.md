@@ -274,25 +274,25 @@ Isi kolom Hasil saat pengujian di browser.
 | No | Skenario | Langkah | Hasil yang diharapkan | Hasil |
 |---|---|---|---|---|
 | U-01 | Daftar akun | Isi form /register dengan data valid | Akun dibuat; masuk ke /app atau diminta konfirmasi email | |
-| U-02 | Daftar dengan sandi tidak sama | Isi konfirmasi berbeda | Pesan "Konfirmasi kata sandi tidak sama." | |
-| U-03 | Daftar email terpakai | Pakai email yang sudah ada | Pesan galat, akun tidak dibuat | |
-| U-04 | Login benar | Email + sandi valid | Masuk ke /app | |
-| U-05 | Login salah | Sandi salah | "Email atau kata sandi salah." | |
-| U-06 | Login akun nonaktif | Akun dinonaktifkan admin | "Akun dinonaktifkan. Hubungi admin." | |
-| U-07 | Akses /app tanpa login | Buka /app/users langsung | Diarahkan ke /login, setelah login kembali ke /app/users | |
-| U-08 | Customer buka /app/users | Ketik URL manual | "Kamu tidak punya akses ke halaman ini." | |
-| U-09 | Menu sesuai role | Login sebagai tiap role | Menu Pengguna/Mitra hanya tampil untuk admin | |
-| U-10 | Admin ubah role | Pilih role lain di tabel | Pesan sukses, role berubah | |
-| U-11 | Admin nonaktifkan pengguna | Klik badge Aktif | Badge menjadi Nonaktif | |
-| U-12 | Admin tidak bisa ubah akun sendiri | Lihat baris akun admin | Pilihan role & status nonaktif (disabled) | |
-| U-13 | Cari pengguna | Ketik nama/email | Tabel tersaring | |
-| U-14 | Customer ajukan kemitraan | Isi form Kemitraan | Status Menunggu; form tidak tampil lagi | |
-| U-15 | Admin setujui pengajuan | Klik Setujui | Mitra muncul di Daftar Mitra; role pemohon jadi Mitra | |
-| U-16 | Admin tolak pengajuan | Klik Tolak | Status Ditolak di riwayat | |
-| U-17 | Admin tambah/ubah mitra | Form + Mitra Baru / Ubah | Data tersimpan di tabel | |
-| U-18 | Ubah profil | Ganti nama/telepon | Pesan sukses, nama di topbar berubah | |
-| U-19 | Ganti kata sandi | Isi sandi baru 2x | Pesan sukses; login berikutnya pakai sandi baru | |
-| U-20 | Logout | Klik Keluar | Kembali ke /login, /app tidak bisa dibuka | |
+| U-02 | Daftar dengan sandi tidak sama | Isi konfirmasi berbeda | Pesan "Konfirmasi kata sandi tidak sama." | Berhasil |
+| U-03 | Daftar email terpakai | Pakai email yang sudah ada | Pesan galat, akun tidak dibuat | Berhasil |
+| U-04 | Login benar | Email + sandi valid | Masuk ke /app | Berhasil |
+| U-05 | Login salah | Sandi salah | "Email atau kata sandi salah." | Berhasil |
+| U-06 | Login akun nonaktif | Akun dinonaktifkan admin | "Akun dinonaktifkan. Hubungi admin." | Berhasil |
+| U-07 | Akses /app tanpa login | Buka /app/users langsung | Diarahkan ke /login, setelah login kembali ke /app/users | Berhasil |
+| U-08 | Customer buka /app/users | Ketik URL manual | "Kamu tidak punya akses ke halaman ini." | Berhasil |
+| U-09 | Menu sesuai role | Login sebagai tiap role | Menu Pengguna/Mitra hanya tampil untuk admin | Berhasil |
+| U-10 | Admin ubah role | Pilih role lain di tabel | Pesan sukses, role berubah | Berhasil |
+| U-11 | Admin nonaktifkan pengguna | Klik badge Aktif | Badge menjadi Nonaktif | Berhasil |
+| U-12 | Admin tidak bisa ubah akun sendiri | Lihat baris akun admin | Pilihan role & status nonaktif (disabled) | Berhasil |
+| U-13 | Cari pengguna | Ketik nama/email | Tabel tersaring | Berhasil |
+| U-14 | Customer ajukan kemitraan | Isi form Kemitraan | Status Menunggu; form tidak tampil lagi | Berhasil |
+| U-15 | Admin setujui pengajuan | Klik Setujui | Mitra muncul di Daftar Mitra; role pemohon jadi Mitra | Berhasil |
+| U-16 | Admin tolak pengajuan | Klik Tolak | Status Ditolak di riwayat | Berhasil |
+| U-17 | Admin tambah/ubah mitra | Form + Mitra Baru / Ubah | Data tersimpan di tabel | Berhasil |
+| U-18 | Ubah profil | Ganti nama/telepon | Pesan sukses, nama di topbar berubah | Berhasil |
+| U-19 | Ganti kata sandi | Isi sandi baru 2x | Pesan sukses; login berikutnya pakai sandi baru | Berhasil |
+| U-20 | Logout | Klik Keluar | Kembali ke /login, /app tidak bisa dibuka | Berhasil |
 
 ## 8. Hasil dan Evaluasi Pengembangan
 
