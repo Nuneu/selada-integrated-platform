@@ -126,8 +126,8 @@ export const api = {
     must(supabase.rpc('set_order_status', { p_id: id, p_status: status, p_note: note ?? null })),
 
   // ---------- Laporan ----------
-  getReportSummary: (start = null, end = null) =>
-    must(supabase.rpc('report_summary', { p_start: start, p_end: end })),
+  getReportSummary: (start = null, end = null, tz = 'Asia/Jakarta') =>
+    must(supabase.rpc('report_summary', { p_start: start, p_end: end, p_tz: tz })),
   saveReport: (payload) => must(supabase.from('reports').insert(payload)),
   getReports: () => must(supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(20)),
 };
