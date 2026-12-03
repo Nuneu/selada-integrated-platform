@@ -420,7 +420,7 @@ begin
     raise exception 'Keranjang kosong.';
   end if;
 
-  for r in select p.name, p.stock, p.is_active, p.deleted_at, ci.quantity
+  for r in select p.name, p.stock, p.is_active, r.deleted_at, ci.quantity
              from public.cart_items ci join public.products p on p.id = ci.product_id
             where ci.cart_id = v_cart for update of p loop
     if not r.is_active or r.deleted_at is not null then
@@ -484,13 +484,21 @@ begin
 end $$;
 
 -- Ringkasan laporan untuk periode (tanggal pesanan). Hanya staf.
-create or replace function public.report_summary(p_start date default null, p_end date default null)
+create or replace function public.report_summary(
+  p_start date default null, p_end date default null, p_tz text default 'Asia/Jakarta')
 returns jsonb language plpgsql stable set search_path = '' as $$
 declare
-  o_from timestamptz := coalesce(p_start, '-infinity'::date);
-  o_to   timestamptz := coalesce(p_end + 1, 'infinity'::date);
+  o_from timestamptz;
+  o_to   timestamptz;
 begin
   if not public.is_staff() then raise exception 'Hanya admin/karyawan.'; end if;
+  if p_tz not in ('Asia/Jakarta', 'Asia/Riyadh', 'Europe/London') then
+    raise exception 'Zona waktu tidak didukung.';
+  end if;
+  o_from := case when p_start is null then '-infinity'::timestamptz
+                 else (p_start::timestamp at time zone p_tz) end;
+  o_to   := case when p_end is null then 'infinity'::timestamptz
+                 else ((p_end + 1)::timestamp at time zone p_tz) end;
   return jsonb_build_object(
     'projects_total',     (select count(*) from public.projects where deleted_at is null),
     'projects_active',    (select count(*) from public.projects where deleted_at is null and status = 'active'),
@@ -518,8 +526,8 @@ revoke execute on function public.checkout(text, text, text, text) from public, 
 grant  execute on function public.checkout(text, text, text, text) to authenticated;
 revoke execute on function public.set_order_status(bigint, public.order_status, text) from public, anon;
 grant  execute on function public.set_order_status(bigint, public.order_status, text) to authenticated;
-revoke execute on function public.report_summary(date, date) from public, anon;
-grant  execute on function public.report_summary(date, date) to authenticated;
+revoke execute on function public.report_summary(date, date, text) from public, anon;
+grant  execute on function public.report_summary(date, date, text) to authenticated;
 
 -- =====================================================================
 -- STORAGE: bucket privat "documents"

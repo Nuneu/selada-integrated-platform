@@ -9,11 +9,15 @@ const LABEL = {
   orders_total: 'Total pesanan', orders_pending: 'Pesanan menunggu', revenue: 'Pendapatan (pesanan selesai)',
 };
 
+const ZONA = {
+  'Asia/Jakarta': 'Indonesia (WIB)', 'Asia/Riyadh': 'Arab Saudi (AST)', 'Europe/London': 'Inggris (GMT/BST)',
+};
+
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
-function toCsv(d, start, end) {
+function toCsv(d, start, end, tz) {
   const rows = [
-    ['Laporan Ringkasan SIP'], ['Periode', start || 'awal', end || 'sekarang'], [],
+    ['Laporan Ringkasan SIP'], ['Periode', start || 'awal', end || 'sekarang'], ['Zona waktu', ZONA[tz]], [],
     ['Indikator', 'Nilai'], ...Object.entries(LABEL).map(([k, l]) => [l, d[k]]), [],
     ['Produk terlaris', 'Jumlah', 'Total'], ...d.top_products.map((p) => [p.name, p.qty, p.total]),
   ];
@@ -21,16 +25,16 @@ function toCsv(d, start, end) {
 }
 
 export default function Reports() {
-  const [period, setPeriod] = useState({ start: '', end: '' });
+  const [period, setPeriod] = useState({ start: '', end: '', tz: 'Asia/Jakarta' });
   const { data, loading, error, reload } = useApi(
-    () => api.getReportSummary(period.start || null, period.end || null), [period.start, period.end],
+    () => api.getReportSummary(period.start || null, period.end || null, period.tz), [period.start, period.end, period.tz],
   );
   const history = useApi(api.getReports);
   const [msg, setMsg] = useState(null);
 
   const exportCsv = async () => {
     setMsg(null);
-    const blob = new Blob(['﻿' + toCsv(data, period.start, period.end)], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob(['﻿' + toCsv(data, period.start, period.end, period.tz)], { type: 'text/csv;charset=utf-8' });
     const a = Object.assign(document.createElement('a'), {
       href: URL.createObjectURL(blob), download: `laporan-sip-${period.start || 'awal'}_${period.end || 'sekarang'}.csv`,
     });
@@ -60,6 +64,12 @@ export default function Reports() {
       <div className="card row" style={{ gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         <label className="row" style={{ gap: 6 }}>Dari <input type="date" className="input" value={period.start} onChange={setP('start')} /></label>
         <label className="row" style={{ gap: 6 }}>Sampai <input type="date" className="input" value={period.end} onChange={setP('end')} /></label>
+        <label className="row" style={{ gap: 6 }}>
+          Zona waktu
+          <select className="input" value={period.tz} onChange={setP('tz')}>
+            {Object.entries(ZONA).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </label>
         <small style={{ color: 'var(--muted)' }}>Periode berlaku untuk data pesanan; data proyek selalu kondisi terkini.</small>
       </div>
 
