@@ -9,7 +9,7 @@ const SHORTCUTS = {
   admin: [['/app/users', 'Kelola Pengguna'], ['/app/partners', 'Kelola Mitra'], ['/app/projects', 'Proyek'], ['/app/orders', 'Pesanan']],
   karyawan: [['/app/projects', 'Proyek'], ['/app/documents', 'Dokumen'], ['/app/orders', 'Pesanan']],
   partner: [['/app/partnership', 'Data Mitra'], ['/app/projects', 'Proyek'], ['/app/products', 'Katalog Produk']],
-  customer: [['/app/products', 'Katalog Produk'], ['/app/orders', 'Pesanan Saya'], ['/app/partnership', 'Ajukan Kemitraan']],
+  customer: [['/app/partnership', 'Ajukan Kemitraan']],
 };
 
 const count = async (table, filter = (q) => q) => {

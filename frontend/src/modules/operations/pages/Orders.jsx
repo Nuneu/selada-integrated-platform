@@ -60,7 +60,7 @@ export default function Orders() {
     if (status === 'cancelled' && !window.confirm(`Batalkan pesanan ${o.order_number}?`)) return;
     setMsg(null);
     try {
-      await api.updateOrderStatus(o.id, status, staff ? null : 'Dibatalkan pelanggan');
+      await api.updateOrderStatus(o.id, status, staff ? null : 'Dibatalkan ');
       setMsg(['success', `${o.order_number}: ${ORDER_STATUS[status][0]}.`]);
       setOpenId(null);
       reload();

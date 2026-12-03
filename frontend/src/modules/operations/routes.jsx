@@ -15,7 +15,7 @@ const STAFF = ['admin', 'karyawan'];
 const PROJECT = [...STAFF, 'partner'];
 const BUYER = ['partner']; // Pelanggan tidak boleh melihat katalog (Dokumentasi Alur 7.1)
 const CATALOG = [...STAFF, 'partner'];
-
+const ORDERS = [...STAFF, 'partner']; // customer tidak bisa memesan, jadi tidak perlu halaman Pesanan
 const only = (roles, el) => <RequireAuth roles={roles}>{el}</RequireAuth>;
 
 export const dashboardRoutes = [
@@ -25,7 +25,7 @@ export const dashboardRoutes = [
   { path: 'documents', element: only(PROJECT, <Documents />) },
   { path: 'products', element: only(CATALOG, <Products />) },
   { path: 'cart', element: only(BUYER, <Cart />) },
-  { path: 'orders', element: <Orders /> },
+  { path: 'orders', element: only(ORDERS, <Orders />) },
   { path: 'reports', element: only(STAFF, <Reports />) },
 ];
 
@@ -37,7 +37,7 @@ export const dashboardNav = {
     { to: '/app/documents', label: 'Dokumen', roles: PROJECT },
     { to: '/app/products', label: 'Katalog Produk', roles: CATALOG },
     { to: '/app/cart', label: 'Keranjang', roles: BUYER },
-    { to: '/app/orders', label: 'Pesanan' },
+    { to: '/app/orders', label: 'Pesanan', roles: ORDERS },
     { to: '/app/reports', label: 'Laporan', roles: STAFF },
   ],
 };
