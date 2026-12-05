@@ -175,11 +175,6 @@ tbody tr:hover { background: var(--surface-2); }
 .field .input { width: 100%; }
 textarea.input { min-height: 120px; resize: vertical; }
 
-.auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-.auth-card { width: 100%; max-width: 400px; }
-.auth-logo { display: block; width: 48px; height: 48px; margin: 0 auto; object-fit: contain; object-position: center; }
-.auth-card h1 { font-size: 20px; margin: 14px 0 4px; }
-
 .success-box {
   border: 1px solid rgba(52,211,153,.4); background: rgba(52,211,153,.1); color: var(--success);
   padding: 12px 14px; border-radius: 10px; margin-bottom: 14px;
