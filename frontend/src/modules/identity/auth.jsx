@@ -1,7 +1,8 @@
 // Modul User & Partner — pemilik: Nuneu
 // Autentikasi (Supabase Auth) + Role-Based Access Control (RBAC).
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import Icon from '@/app/components/Icon.jsx';
 import { supabase } from '@/app/lib/supabase.js';
 
 // role -> [label, warna badge]. Nilai sama dengan enum user_role di database.
@@ -68,7 +69,7 @@ export const useAuth = () => useContext(AuthContext);
 
 // Penjaga route: wajib login, akun aktif, dan (opsional) role tertentu.
 export function RequireAuth({ roles, children }) {
-  const { loading, session, profile, signOut } = useAuth();
+  const { loading, session, profile } = useAuth();
   const location = useLocation();
 
   if (loading) return <div className="card state">Memuat…</div>;
@@ -77,10 +78,36 @@ export function RequireAuth({ roles, children }) {
     return (
       <div className="card state">
         <p style={{ marginBottom: 12 }}>Akun kamu nonaktif. Hubungi admin.</p>
-        <button className="btn" onClick={signOut}>Keluar</button>
+        <LogoutButton />
       </div>
     );
   if (roles && !roles.includes(profile.role))
     return <div className="card state">Kamu tidak punya akses ke halaman ini.</div>;
   return children;
+}
+
+// Tombol Keluar dengan dialog konfirmasi (<dialog> native: Esc menutup, fokus terkunci di dialog).
+export function LogoutButton() {
+  const { signOut } = useAuth();
+  const dialog = useRef(null);
+  const close = () => dialog.current.close();
+  return (
+    <>
+      <button className="btn" onClick={() => dialog.current.showModal()}>Keluar</button>
+      <dialog
+        ref={dialog} className="confirm-dialog" aria-labelledby="logout-title" aria-describedby="logout-desc"
+        onClick={(e) => e.target === dialog.current && close()} // klik di luar kotak = batal
+      >
+        <div className="confirm-body">
+          <div className="confirm-icon"><Icon name="logout" /></div>
+          <h3 id="logout-title">Keluar dari akun?</h3>
+          <p id="logout-desc">Kamu perlu masuk lagi untuk membuka dashboard.</p>
+          <div className="confirm-actions">
+            <button className="btn" onClick={close}>Batal</button>
+            <button className="btn btn-danger" onClick={signOut}>Ya, keluar</button>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
 }

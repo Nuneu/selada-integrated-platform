@@ -65,7 +65,7 @@ Selain pengguna internal (admin dan karyawan) dan pelanggan, PT Selada Indonesia
 | F-01 | Mendaftar akun dengan nama, email, kata sandi | Pengunjung |
 | F-02 | Masuk dengan email dan kata sandi | Semua |
 | F-03 | Menolak login untuk akun nonaktif | Sistem |
-| F-04 | Keluar (logout) | Semua pengguna login |
+| F-04 | Keluar (logout) dengan konfirmasi | Semua pengguna login |
 | F-05 | Halaman dashboard hanya bisa dibuka setelah login | Sistem |
 | F-06 | Melihat, mencari, mengubah role, dan mengaktif/nonaktifkan pengguna | Admin |
 | F-07 | Menambah, mengubah, mengaktif/nonaktifkan data mitra | Admin |
@@ -304,10 +304,11 @@ Isi kolom Hasil saat pengujian di browser.
 | U-17 | Admin tambah/ubah mitra | Form + Mitra Baru / Ubah | Data tersimpan di tabel | Berhasil |
 | U-18 | Ubah profil | Ganti nama/telepon | Pesan sukses, nama di topbar berubah | Berhasil |
 | U-19 | Ganti kata sandi | Isi sandi baru 2x | Pesan sukses; login berikutnya pakai sandi baru | Berhasil |
-| U-20 | Logout | Klik Keluar | Kembali ke /login, /app tidak bisa dibuka | Berhasil |
+| U-20 | Logout | Klik Keluar, lalu Ya, keluar pada dialog konfirmasi | Kembali ke /login, /app tidak bisa dibuka | Berhasil |
 | U-21 | Admin buat akun | Pengguna → + Pengguna Baru, isi data, role Karyawan | Pesan sukses; akun muncul di tabel dengan role Karyawan; akun bisa langsung login | Berhasil |
 | U-22 | Admin buat akun dengan email terpakai | Isi email yang sudah terdaftar | "Email sudah terdaftar."; akun tidak dibuat | Berhasil |
 | U-23 | Non-admin memanggil Edge Function | Login sebagai non-admin (mis. karyawan), lalu dari console browser kirim `fetch` POST ke `/functions/v1/admin-create-user` memakai token login tersebut | Ditolak: "Hanya admin yang boleh membuat akun." | Berhasil |
+| U-24 | Batal logout | Klik Keluar, lalu Batal (atau tekan Esc / klik di luar dialog) | Tetap di halaman yang sama, masih login | Berhasil |
 
 ## 8. Hasil dan Evaluasi Pengembangan
 
