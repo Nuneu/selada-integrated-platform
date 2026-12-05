@@ -16,6 +16,7 @@ const ERROR_ID = {
   'Invalid login credentials': 'Email atau kata sandi salah.',
   'Email not confirmed': 'Email belum dikonfirmasi. Cek kotak masuk email kamu.',
   'User already registered': 'Email sudah terdaftar.',
+  'A user with this email address has already been registered': 'Email sudah terdaftar.',
   'email rate limit exceeded': 'Terlalu banyak pendaftaran. Coba lagi nanti.',
 };
 export const pesanError = (e) => ERROR_ID[e?.message] ?? e?.message ?? 'Terjadi kesalahan.';
