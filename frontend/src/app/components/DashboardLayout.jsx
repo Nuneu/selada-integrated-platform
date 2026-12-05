@@ -1,11 +1,11 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { ROLE, useAuth } from '@/modules/identity/auth.jsx';
+import { LogoutButton, ROLE, useAuth } from '@/modules/identity/auth.jsx';
 
 // Kerangka dashboard (sidebar + topbar).
 // Menu dirakit dari `dashboardNav` tiap modul: { title, items: [{ to, label, end?, roles? }] }.
 // Item dengan `roles` hanya tampil untuk role tersebut (RBAC); tanpa `roles` = semua user login.
 export default function DashboardLayout({ sections }) {
-  const { profile, role, signOut } = useAuth();
+  const { profile, role } = useAuth();
   const visible = sections
     .map((s) => ({ ...s, items: s.items.filter((i) => !i.roles || i.roles.includes(role)) }))
     .filter((s) => s.items.length);
@@ -40,7 +40,7 @@ export default function DashboardLayout({ sections }) {
             <Link to="/app/profile" className="avatar" title="Profil">
               {(profile?.full_name || profile?.email || '?')[0].toUpperCase()}
             </Link>
-            <button className="btn" onClick={signOut}>Keluar</button>
+            <LogoutButton />
           </div>
         </header>
         <main className="content">
