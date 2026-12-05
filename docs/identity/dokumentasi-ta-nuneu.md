@@ -42,7 +42,7 @@ Selain pengguna internal (admin dan karyawan) dan pelanggan, PT Selada Indonesia
 ## 3. Batasan Masalah
 1. Autentikasi memakai email dan kata sandi melalui Supabase Auth (tanpa login Google/OTP).
 2. Terdapat empat role tetap: **admin, karyawan, partner (mitra), customer (pelanggan)**. Satu pengguna memiliki satu role.
-3. Akun baru dibuat lewat halaman Daftar; role awal selalu *customer*. Admin tidak membuat akun langsung dari dashboard karena pembuatan akun Supabase dari sisi admin membutuhkan *service role key* yang tidak boleh berada di frontend.
+3. Akun baru dibuat lewat halaman Daftar (role awal selalu *customer*) atau oleh admin dari halaman Pengguna (role dipilih admin). Pembuatan akun oleh admin berjalan di Supabase Edge Function `admin-create-user`, karena membutuhkan *service role key* yang tidak boleh berada di frontend.
 4. Admin pertama ditetapkan manual melalui SQL di Supabase.
 5. Penghapusan pengguna diganti dengan menonaktifkan akun (data tetap tersimpan).
 6. Unggah foto profil (`avatar_url`) belum diimplementasikan.
@@ -74,6 +74,7 @@ Selain pengguna internal (admin dan karyawan) dan pelanggan, PT Selada Indonesia
 | F-10 | Melihat data perusahaan mitra miliknya | Partner |
 | F-11 | Mengubah nama dan telepon; mengganti kata sandi | Semua pengguna login |
 | F-12 | Menu dan pintasan dashboard tampil sesuai role | Sistem |
+| F-13 | Membuat akun baru (nama, email, kata sandi awal, role); akun langsung aktif tanpa konfirmasi email | Admin |
 
 ### 4.3 Kebutuhan Non-Fungsional
 | Kode | Kebutuhan |
@@ -94,9 +95,10 @@ Browser (React + Vite)
   ├── RequireAuth  ── penjaga route (login, akun aktif, role)
   └── halaman modul ──► supabase-js ──► Supabase
                                           ├── Auth (auth.users, sesi JWT)
-                                          └── PostgreSQL + RLS (profiles, partners, partner_applications)
+                                          ├── PostgreSQL + RLS (profiles, partners, partner_applications)
+                                          └── Edge Function admin-create-user (service role key)
 ```
-Frontend berbicara langsung dengan Supabase memakai *anon key*. Keamanan tidak bergantung pada frontend: setiap query dicek oleh kebijakan RLS memakai identitas dari token JWT pengguna.
+Frontend berbicara langsung dengan Supabase memakai *anon key*. Keamanan tidak bergantung pada frontend: setiap query dicek oleh kebijakan RLS memakai identitas dari token JWT pengguna. Satu-satunya operasi yang butuh hak lebih tinggi, yaitu admin membuat akun, dijalankan di Edge Function (server Supabase) yang memegang *service role key*.
 
 ### 5.2 Perancangan Database (ERD)
 ```mermaid
@@ -158,6 +160,7 @@ Skema lengkap: `database/identity/01_identity_schema.sql`.
 | Profil sendiri (lihat/ubah nama, telepon, sandi) | ✓ | ✓ | ✓ | ✓ |
 | Ubah role/status/email sendiri | ✓* | ✗ | ✗ | ✗ |
 | Halaman Pengguna (semua profil) | ✓ | ✗ | ✗ | ✗ |
+| Membuat akun baru dengan role tertentu | ✓ | ✗ | ✗ | ✗ |
 | Halaman Mitra (kelola mitra & pengajuan) | ✓ | ✗ | ✗ | ✗ |
 | Halaman Kemitraan | ✗ | ✗ | ✓ (lihat data mitra) | ✓ (ajukan) |
 | Data mitra milik sendiri | ✓ | ✗ | ✓ | ✗ |
@@ -180,6 +183,13 @@ Penegakan dilakukan di dua lapis:
 2. Admin membuka halaman Mitra → Setujui / Tolak.
 3. Setujui: status `approved`, baris `partners` dibuat, role customer berubah menjadi `partner`. Tolak: status `rejected`.
 4. Pengguna melihat status di halaman Kemitraan.
+
+**Admin Membuat Akun**
+1. Admin membuka halaman Pengguna → + Pengguna Baru, mengisi nama, email, kata sandi awal, dan role.
+2. Frontend memanggil `supabase.functions.invoke('admin-create-user')`; token JWT admin ikut terkirim.
+3. Edge Function memeriksa token dan memastikan pemanggil adalah admin aktif; bila bukan, ditolak (403).
+4. `auth.admin.createUser` membuat akun dengan email langsung terkonfirmasi; trigger `handle_new_user` membuat profil, lalu role diganti sesuai pilihan admin. Bila penggantian role gagal, akun dihapus lagi agar tidak tersisa akun dengan role yang salah.
+5. Admin menyerahkan email dan kata sandi awal ke pengguna; pengguna bisa menggantinya di halaman Profil.
 
 ### 5.5 Rancangan Halaman (UI/UX)
 | Halaman | URL | Isi |
@@ -214,6 +224,7 @@ Topbar dashboard menampilkan nama, role, avatar inisial, dan tombol Keluar. Tamp
 | `frontend/src/app/App.jsx` | `/app` dibungkus `AuthProvider` + `RequireAuth` |
 | `frontend/src/app/components/DashboardLayout.jsx` | Menu difilter per role, info pengguna, tombol Keluar |
 | `database/identity/01_identity_schema.sql` | Skema, fungsi, trigger, dan RLS |
+| `supabase/functions/admin-create-user/index.ts` | Edge Function: admin membuat akun (cek admin, `auth.admin.createUser`, set role) |
 
 ### 6.2 Potongan Kode Penting
 **Penjaga route (RBAC antarmuka)** — `auth.jsx`
@@ -253,6 +264,7 @@ await supabase.rpc('review_partner_application', { p_id: a.id, p_approve: true }
 3. Jadikan akun pertama admin lewat SQL Editor Supabase:
    `update public.profiles set role = 'admin' where email = '<email>';`
 4. Bila konfirmasi email aktif di Supabase (Authentication → Providers → Email), konfirmasi dulu email sebelum login.
+5. Deploy Edge Function (sekali saja): Supabase Dashboard → Edge Functions → Deploy a new function → Via Editor, beri nama `admin-create-user`, tempel isi `supabase/functions/admin-create-user/index.ts`, lalu Deploy. Biarkan *Verify JWT* menyala. `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` sudah tersedia otomatis. Alternatif lewat CLI: `npx supabase functions deploy admin-create-user --project-ref <project-ref>`.
 
 ## 7. Pengujian Sistem
 
@@ -293,6 +305,9 @@ Isi kolom Hasil saat pengujian di browser.
 | U-18 | Ubah profil | Ganti nama/telepon | Pesan sukses, nama di topbar berubah | Berhasil |
 | U-19 | Ganti kata sandi | Isi sandi baru 2x | Pesan sukses; login berikutnya pakai sandi baru | Berhasil |
 | U-20 | Logout | Klik Keluar | Kembali ke /login, /app tidak bisa dibuka | Berhasil |
+| U-21 | Admin buat akun | Pengguna → + Pengguna Baru, isi data, role Karyawan | Pesan sukses; akun muncul di tabel dengan role Karyawan; akun bisa langsung login | Berhasil |
+| U-22 | Admin buat akun dengan email terpakai | Isi email yang sudah terdaftar | "Email sudah terdaftar."; akun tidak dibuat | Berhasil |
+| U-23 | Non-admin memanggil Edge Function | Login sebagai non-admin (mis. karyawan), lalu dari console browser kirim `fetch` POST ke `/functions/v1/admin-create-user` memakai token login tersebut | Ditolak: "Hanya admin yang boleh membuat akun." | Berhasil |
 
 ## 8. Hasil dan Evaluasi Pengembangan
 
@@ -302,15 +317,14 @@ Fitur dalam ruang lingkup PDF SIP bagian 4.2 telah diimplementasikan:
 | Ruang lingkup | Status |
 |---|---|
 | Authentication dan Login | Selesai (daftar, masuk, keluar, cek akun nonaktif) |
-| User Management | Selesai (lihat, cari, ubah role, aktif/nonaktif) |
+| User Management | Selesai (lihat, cari, buat akun, ubah role, aktif/nonaktif) |
 | Partner Management | Selesai (CRUD mitra, alur pengajuan & persetujuan) |
 | User Profile | Selesai (ubah data diri, ganti kata sandi) |
 | Role-Based Access Control | Selesai (antarmuka + RLS database) |
 | Dashboard berdasarkan hak akses | Selesai (menu, statistik admin, pintasan per role) |
 
 ### 8.2 Evaluasi dan Pengembangan Lanjutan
-1. **Pembuatan akun oleh admin** — perlu Supabase Edge Function dengan *service role key* (tidak boleh di frontend).
-2. **Lupa kata sandi** — dapat ditambahkan dengan `supabase.auth.resetPasswordForEmail`.
-3. **Foto profil** — kolom `avatar_url` sudah tersedia; perlu Supabase Storage.
-4. **Log aktivitas** — mencatat siapa mengubah role/status kapan.
-5. **Integrasi modul lain** — modul Operations sudah merujuk `public.profiles(id)` (uuid) dan memakai `roles` pada menunya; modul Corporate menyusul dengan pola yang sama.
+1. **Lupa kata sandi** — dapat ditambahkan dengan `supabase.auth.resetPasswordForEmail`.
+2. **Foto profil** — kolom `avatar_url` sudah tersedia; perlu Supabase Storage.
+3. **Log aktivitas** — mencatat siapa mengubah role/status kapan, termasuk akun yang dibuat admin.
+4. **Integrasi modul lain** — modul Operations sudah merujuk `public.profiles(id)` (uuid) dan memakai `roles` pada menunya; modul Corporate menyusul dengan pola yang sama.
