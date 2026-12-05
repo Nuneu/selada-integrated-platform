@@ -1,0 +1,189 @@
+/* =========================================================
+   Website publik SIP (Tailwind). Acuan visual: docs/design/referensi-ui-sip.html
+   Semua aturan di sini hanya berlaku di dalam .sip (root PublicLayout),
+   jadi dasbor /app yang memakai theme.css tidak ikut berubah.
+   ========================================================= */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ---------- token (terang) ---------- */
+  .sip {
+    --bg: #fff; --soft: #f8fafc; --surface: #fff; --surface-2: #f1f5f9; --line: #e2e8f0;
+    --title: #0b1f44; --text: #334155; --muted: #64748b;
+    --blue: #3b82f6; --blue-6: #2563eb; --blue-7: #1d4ed8; --yellow: #facc15; --navy: #0b1f44;
+    --tint: #eff6ff; --tint-2: #dbeafe; --deco: rgba(59,130,246,.10);
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 20px rgba(15,23,42,.05);
+    --lift: 0 14px 34px rgba(37,99,235,.14);
+    --nav: rgba(255,255,255,.82);
+    --head: radial-gradient(900px 520px at 88% -20%, #dbeafe, transparent 65%), radial-gradient(700px 420px at -5% 0%, #eff6ff, transparent 60%), #f8fbff;
+    --band: #0b1f44; --foot: #0a1633; --glow: rgba(59,130,246,.22);
+    --grad: linear-gradient(90deg, #1d4ed8, #3b82f6 55%, #60a5fa);
+    color-scheme: light;
+  }
+  /* ---------- token (gelap): <html data-theme="dark"> ---------- */
+  [data-theme=dark] .sip {
+    --bg: #060b1a; --soft: #08102a; --surface: #0f1a33; --surface-2: #142142; --line: #1d2b4f;
+    --title: #fff; --text: #cbd5e1; --muted: #94a3b8;
+    --tint: rgba(59,130,246,.12); --tint-2: rgba(59,130,246,.24); --deco: rgba(96,165,250,.08);
+    --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 10px 28px rgba(0,0,0,.35);
+    --lift: 0 0 0 1px rgba(59,130,246,.35), 0 16px 40px rgba(34,211,238,.10);
+    --nav: rgba(6,11,26,.78);
+    --head: radial-gradient(900px 520px at 88% -20%, rgba(37,99,235,.38), transparent 65%), radial-gradient(600px 400px at -5% 10%, rgba(34,211,238,.10), transparent 60%), #060b1a;
+    --band: #0a1430; --foot: #040817; --glow: rgba(59,130,246,.5);
+    --grad: linear-gradient(90deg, #93c5fd, #3b82f6 50%, #38bdf8);
+    color-scheme: dark;
+  }
+  /* Latar body ikut tema saat website publik tampil (overscroll tidak memperlihatkan latar dasbor). */
+  html:has(.sip) body { background: #fff; }
+  html[data-theme=dark]:has(.sip) body { background: #060b1a; }
+
+  /* ---------- reset ringan, pengganti preflight (spesifisitas 0 lewat :where) ---------- */
+  .sip {
+    min-height: 100vh; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text);
+    font: 16px/1.6 Poppins, system-ui, sans-serif;
+    overflow-x: clip; -webkit-font-smoothing: antialiased;
+  }
+  :where(.sip) *, :where(.sip) *::before, :where(.sip) *::after { border: 0 solid; min-width: 0; }
+  :where(.sip) :is(h1, h2, h3, h4) { font-family: inherit; color: var(--title); margin: 0; letter-spacing: -.02em; line-height: 1.12; font-weight: 700; }
+  :where(.sip) h2 { font-size: clamp(26px, 3.2vw, 38px); }
+  :where(.sip) h3 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+  :where(.sip) :is(ul, ol) { list-style: none; padding: 0; margin: 0; }
+  :where(.sip) :is(img, svg) { display: block; max-width: 100%; }
+  :where(.sip) :is(button, input, textarea) { font: inherit; color: inherit; margin: 0; }
+  :where(.sip) button { background: none; cursor: pointer; }
+  :where(.sip) :is(a, button, input, textarea):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .sip-theming, .sip-theming * { transition: background-color .4s ease, border-color .4s ease, color .4s ease, box-shadow .4s ease !important; }
+}
+
+@layer components {
+  /* ---------- tata letak ---------- */
+  .sip-wrap { position: relative; width: min(1240px, 100%); margin-inline: auto; padding-inline: clamp(16px, 4vw, 32px); }
+  .sip-sec { position: relative; padding-block: clamp(56px, 8vw, 104px); }
+
+  /* ---------- atom ---------- */
+  .sip-ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .sip-icbox { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--tint); color: var(--blue); }
+  .sip-icbox .sip-ic { width: 24px; height: 24px; }
+  .sip-pill { display: inline-flex; align-items: center; gap: 8px; width: max-content; max-width: 100%; padding: 6px 14px; border-radius: 999px; background: var(--tint); color: var(--blue-7); font-size: 13px; font-weight: 600; }
+  [data-theme=dark] .sip-pill { color: #93c5fd; }
+  .sip-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--yellow); box-shadow: 0 0 0 3px rgba(250,204,21,.25); }
+  .sip-grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sip-badge { position: absolute; top: 14px; left: 14px; padding: 4px 10px; border-radius: 6px; background: var(--yellow); color: var(--navy); font-size: 13px; font-weight: 600; }
+
+  /* ---------- tombol & tautan ---------- */
+  .sip-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border: 1px solid transparent; border-radius: 10px; font-size: 15px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: background .2s, transform .2s, box-shadow .2s, border-color .2s, color .2s, filter .2s; }
+  .sip-btn:disabled { opacity: .6; cursor: wait; }
+  .sip-btn .sip-ic, .sip-link .sip-ic { width: 18px; height: 18px; transition: transform .2s; }
+  .sip-btn:hover .sip-ic, .sip-link:hover .sip-ic { transform: translateX(3px); }
+  .sip-btn-primary { background: var(--blue); color: #fff; box-shadow: 0 8px 20px rgba(59,130,246,.28); }
+  .sip-btn-primary:hover { background: var(--blue-6); transform: translateY(-1px); }
+  .sip-btn-ghost { border-color: var(--line); background: var(--surface); color: var(--title); }
+  .sip-btn-ghost:hover { border-color: var(--blue); color: var(--blue); }
+  .sip-btn-dark { background: var(--navy); color: #fff; }
+  [data-theme=dark] .sip-btn-dark { background: #fff; color: var(--navy); }
+  .sip-btn-yellow { background: var(--yellow); color: var(--navy); }
+  .sip-btn-yellow:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .sip-btn-line { border-color: rgba(255,255,255,.45); color: #fff; }
+  .sip-btn-line:hover { background: rgba(255,255,255,.12); }
+  .sip-btn-sm { height: 40px; padding: 0 16px; font-size: 14px; }
+  .sip-link { display: inline-flex; align-items: center; gap: 6px; color: var(--blue); font-size: 15px; font-weight: 600; }
+
+  /* ---------- kartu ---------- */
+  .sip-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+  .sip-hover:hover { transform: translateY(-4px); box-shadow: var(--lift); border-color: color-mix(in srgb, var(--blue) 40%, var(--line)); }
+  .sip-cover { position: relative; aspect-ratio: 16 / 9.5; overflow: hidden; background: var(--navy); }
+  .sip-cover > svg, .sip-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+  .sip-hover:hover .sip-cover > :is(svg, img) { transform: scale(1.04); }
+
+  /* Animasi masuk: fade + naik 18px, jeda 80ms per elemen lewat style={{ '--i': n }}. */
+  .sip-rv { animation: up .7s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+
+  /* ---------- navbar ---------- */
+  .sip-nav { position: fixed; inset: 0 0 auto; z-index: 50; border-bottom: 1px solid transparent; transition: background .3s, border-color .3s, box-shadow .3s; }
+  .sip-nav-in { height: 76px; display: flex; align-items: center; gap: 20px; transition: height .3s; }
+  .sip-nav.is-solid { background: var(--nav); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-color: var(--line); box-shadow: 0 4px 24px rgba(15,23,42,.06); }
+  .sip-nav.is-scrolled .sip-nav-in { height: 64px; }
+  .sip-menu { display: flex; align-items: center; gap: 2px; }
+  .sip-menu a { padding: 8px 13px; border-radius: 8px; font-size: 14.5px; font-weight: 500; white-space: nowrap; transition: background .2s, color .2s; }
+  .sip-menu a:hover { background: var(--tint); color: var(--title); }
+  .sip-menu a.active { background: var(--yellow); color: var(--navy); font-weight: 600; }
+  .sip-iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--title); transition: border-color .2s, color .2s; }
+  .sip-iconbtn:hover { border-color: var(--blue); color: var(--blue); }
+  .sip-burger { display: none; }
+  @media (max-width: 1180px) {
+    .sip-burger { display: grid; }
+    .sip-menu { position: absolute; top: calc(100% + 8px); left: clamp(16px, 4vw, 32px); right: clamp(16px, 4vw, 32px); display: none; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--lift); }
+    .sip-nav.is-open .sip-menu { display: flex; }
+    .sip-menu a { padding: 12px 14px; }
+  }
+
+  /* ---------- header halaman + grid cetak biru ---------- */
+  .sip-head { position: relative; overflow: hidden; background: var(--head); }
+  .sip-blueprint::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(90deg, var(--deco) 1px, transparent 1px), linear-gradient(var(--deco) 1px, transparent 1px); background-size: 64px 64px; -webkit-mask-image: radial-gradient(ellipse 60% 85% at 82% 40%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse 60% 85% at 82% 40%, #000 20%, transparent 75%); }
+  .sip-trace { position: absolute; right: 0; top: 50%; transform: translateY(-38%); width: min(46vw, 560px); height: auto; pointer-events: none; fill: none; stroke: var(--blue); stroke-opacity: .4; stroke-width: 1.3; }
+  .sip-trace circle { fill: var(--bg); stroke-opacity: .7; }
+  .sip-trace circle.y { fill: var(--yellow); stroke: none; }
+  .sip-trace .dots circle { fill: var(--blue); stroke: none; fill-opacity: .35; }
+
+  /* ---------- hero: jendela dasbor + chip modul ---------- */
+  .sip-hero-art { position: relative; width: 100%; max-width: 580px; aspect-ratio: 1.12; }
+  .sip-hero-art::before { content: ""; position: absolute; inset: 14% 8% 6% 16%; background: radial-gradient(closest-side, var(--glow), transparent); filter: blur(30px); }
+  .sip-win { position: absolute; inset: 9% 2% 9% 9%; display: grid; grid-template-rows: 40px minmax(0, 1fr); overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 30px 60px -24px rgba(15,23,42,.28); }
+  [data-theme=dark] .sip-win { box-shadow: 0 0 0 1px rgba(96,165,250,.16), 0 30px 80px -20px rgba(37,99,235,.5); }
+  .sip-fchip { position: absolute; display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 10px; white-space: nowrap; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 30px -10px rgba(15,23,42,.22); animation: float 7s ease-in-out infinite; }
+  [data-theme=dark] .sip-fchip { background: #111d3a; box-shadow: 0 0 0 1px rgba(96,165,250,.14), 0 14px 30px -10px rgba(0,0,0,.6); }
+  .sip-fchip .sip-icbox { width: 38px; height: 38px; border-radius: 10px; }
+  .sip-fchip .sip-icbox .sip-ic { width: 19px; height: 19px; }
+  @media (max-width: 520px) {
+    .sip-fchip { padding: 8px 12px 8px 8px; }
+    .sip-fchip .sip-icbox { width: 32px; height: 32px; }
+  }
+
+  /* ---------- band gelap (portofolio di beranda) ---------- */
+  .sip-band { background: var(--band); color: #cbd5e1; border-block: 1px solid rgba(255,255,255,.06); --deco: rgba(255,255,255,.05); }
+  .sip-band :is(h2, h3) { color: #fff; }
+  .sip-band .sip-pill { background: rgba(250,204,21,.14); color: var(--yellow); }
+  .sip-band .sip-card { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.1); box-shadow: none; }
+  .sip-band .sip-card p { color: #aab6cc; }
+  .sip-band .sip-hover:hover { border-color: rgba(96,165,250,.5); box-shadow: 0 0 0 1px rgba(96,165,250,.25), 0 18px 40px rgba(2,6,23,.5); }
+  .sip-band .sip-link { color: #93c5fd; }
+
+  /* ---------- kotak biru: ajakan (CTA), visi ---------- */
+  .sip-cta { position: relative; overflow: hidden; border-radius: 24px; color: #e0ecff; background: radial-gradient(600px 300px at 90% 0%, rgba(147,197,253,.55), transparent 60%), linear-gradient(120deg, #1d4ed8, #3b82f6); }
+  [data-theme=dark] .sip-cta { background: radial-gradient(600px 300px at 90% 0%, rgba(56,189,248,.25), transparent 60%), linear-gradient(120deg, #0f2a6b, #1d4ed8); box-shadow: 0 0 0 1px rgba(96,165,250,.25), 0 20px 60px -20px rgba(37,99,235,.6); }
+  .sip-cta::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size: 48px 48px; -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000); mask-image: linear-gradient(90deg, transparent 30%, #000); }
+  .sip-cta > * { position: relative; }
+  .sip-vision { position: relative; overflow: hidden; border-radius: 20px; color: #cbd5e1; background: radial-gradient(500px 300px at 100% 0%, rgba(59,130,246,.5), transparent 60%), linear-gradient(140deg, #0b1f44, #10295e); }
+  [data-theme=dark] .sip-vision { box-shadow: 0 0 0 1px rgba(96,165,250,.25), 0 0 70px -10px rgba(59,130,246,.45); }
+  .sip-vision .sip-pill { background: rgba(250,204,21,.15); color: var(--yellow); }
+  .sip-stage { position: relative; overflow: hidden; border-radius: 20px; display: grid; place-items: center; aspect-ratio: 1.15; background: radial-gradient(circle at 75% 15%, #2563eb, transparent 60%), linear-gradient(135deg, #0b1f44, #0a1633); }
+  .sip-stage::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px); background-size: 32px 32px; }
+  .sip-stage .sip-trace { stroke: #fff; stroke-opacity: .25; width: 90%; right: -10%; top: 58%; }
+  .sip-stage .sip-trace circle { fill: #0b1f44; }
+
+  /* ---------- daftar bernomor (misi) & garis langkah kerja ---------- */
+  .sip-numbered { counter-reset: n; }
+  .sip-numbered > li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .sip-numbered > li::before { counter-increment: n; content: counter(n); width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--tint); color: var(--blue-7); font-weight: 700; }
+  [data-theme=dark] .sip-numbered > li::before { color: #93c5fd; }
+  .sip-steps::before { content: ""; position: absolute; top: 28px; left: 12.5%; right: 12.5%; border-top: 1.5px dashed color-mix(in srgb, var(--blue) 45%, transparent); }
+  @media (max-width: 767px) { .sip-steps::before { display: none; } }
+
+  /* ---------- chip filter & form ---------- */
+  .sip-chip { height: 40px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; transition: background .2s, border-color .2s, color .2s; }
+  .sip-chip:hover { border-color: var(--blue); color: var(--blue); }
+  .sip-chip[aria-pressed=true] { background: var(--yellow); border-color: var(--yellow); color: var(--navy); font-weight: 600; }
+  .sip-input { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--title); font-size: 16px; transition: border-color .2s, box-shadow .2s, background .2s; }
+  .sip-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(59,130,246,.16); background: var(--surface); }
+}
+
+/* backwards (bukan both): nilai akhir yang ditahan akan memblokir efek hover kartu. */
+@keyframes up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sip *, .sip *::before, .sip *::after { animation: none !important; transition: none !important; }
+}
