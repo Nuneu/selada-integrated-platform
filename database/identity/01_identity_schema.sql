@@ -46,7 +46,7 @@ create table public.partner_applications (
   contact_email   text,
   message         text,
   status          public.application_status not null default 'pending',
-  reviewed_by     uuid references public.profiles(id),
+  reviewed_by     uuid references public.profiles(id) on delete set null,
   reviewed_at     timestamptz,
   created_at      timestamptz not null default now()
 );
@@ -106,6 +106,13 @@ begin
     raise exception 'Pengajuan tidak ditemukan atau sudah diproses';
   end if;
 
+  -- Pengajuan lama tidak boleh menimpa role karyawan/admin.
+  if p_approve and not exists (
+    select 1 from public.profiles where id = a.applicant_id and role in ('customer', 'partner')
+  ) then
+    raise exception 'Role pemohon sudah bukan pelanggan. Tolak pengajuan ini.';
+  end if;
+
   update public.partner_applications
      set status = (case when p_approve then 'approved' else 'rejected' end)::application_status,
          reviewed_by = auth.uid(), reviewed_at = now()
@@ -122,9 +129,23 @@ begin
   end if;
 end $$;
 
+-- Status data mitra mengikuti role akunnya saat role berubah dari/ke partner.
+create or replace function public.sync_partner_status()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.partners set is_active = (new.role = 'partner'), updated_at = now() where profile_id = new.id;
+  return null;
+end $$;
+
+create trigger profiles_sync_partner
+  after update of role on public.profiles for each row
+  when (old.role is distinct from new.role and 'partner' in (old.role, new.role))
+  execute function public.sync_partner_status();
+
 -- Hak eksekusi: fungsi trigger tidak boleh dipanggil lewat API.
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 revoke execute on function public.protect_profile_columns() from public, anon, authenticated;
+revoke execute on function public.sync_partner_status() from public, anon, authenticated;
 revoke execute on function public.get_my_role() from public, anon;
 grant  execute on function public.get_my_role() to authenticated;
 revoke execute on function public.review_partner_application(uuid, boolean) from public, anon;
@@ -150,7 +171,8 @@ create policy partners_admin_all on public.partners for all
 create policy applications_select on public.partner_applications for select
   using (applicant_id = auth.uid() or public.get_my_role() = 'admin');
 create policy applications_insert on public.partner_applications for insert
-  with check (applicant_id = auth.uid() and public.get_my_role() = 'customer');
+  with check (applicant_id = auth.uid() and public.get_my_role() = 'customer'
+              and status = 'pending' and reviewed_by is null and reviewed_at is null);
 create policy applications_admin_update on public.partner_applications for update
   using (public.get_my_role() = 'admin');
 
