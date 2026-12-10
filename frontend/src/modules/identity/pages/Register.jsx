@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/app/lib/supabase.js';
-import { pesanError } from '../auth.jsx';
+import { pesanError, WAJIB } from '../auth.jsx';
 import AuthShell, { Field, Notice } from '../AuthShell.jsx';
 
 // Pendaftaran akun baru. Role awal selalu "customer" (diatur trigger handle_new_user di database);
@@ -39,7 +39,7 @@ export default function Register() {
         <Notice ok>Pendaftaran berhasil. Cek email kamu untuk konfirmasi, lalu masuk.</Notice>
       ) : (
         <>
-          <Field id="r-name" label="Nama lengkap" name="full_name" required maxLength={150} autoComplete="name" />
+          <Field id="r-name" label="Nama lengkap" name="full_name" {...WAJIB} maxLength={150} autoComplete="name" />
           <Field id="r-email" label="Email" name="email" type="email" placeholder="nama@perusahaan.com" required autoComplete="email" />
           <div className="grid gap-[18px] sm:grid-cols-2">
             <Field id="r-pass" label="Kata sandi" name="password" type="password" placeholder="Min. 6 karakter" required minLength={6} autoComplete="new-password" />

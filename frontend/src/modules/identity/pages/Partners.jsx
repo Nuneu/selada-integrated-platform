@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { AsyncState, Badge, PageHeader } from '@/app/components/ui.jsx';
 import { useApi } from '@/app/hooks/useApi.js';
+import { useBusy } from '@/app/hooks/useBusy.js';
 import { tanggal } from '@/app/lib/format.js';
 import { must, supabase } from '@/app/lib/supabase.js';
+import { WAJIB } from '../auth.jsx';
 
 const APP_STATUS = { pending: ['Menunggu', 'yellow'], approved: ['Disetujui', 'green'], rejected: ['Ditolak', 'red'] };
 const FIELDS = [
@@ -17,6 +19,7 @@ const FIELDS = [
 export default function Partners() {
   const [msg, setMsg] = useState(null);
   const [editing, setEditing] = useState(null); // null = form tertutup, {} = tambah, {id,...} = ubah
+  const [busy, lock] = useBusy();
 
   const apps = useApi(() =>
     must(supabase.from('partner_applications').select('*, applicant:profiles!applicant_id(full_name, email)')
@@ -25,19 +28,21 @@ export default function Partners() {
   const partners = useApi(() =>
     must(supabase.from('partners').select('*, account:profiles!profile_id(email)').order('company_name')),
   );
+  const accounts = useApi(() => must(supabase.from('profiles').select('id, email').eq('role', 'partner').order('email')));
 
   const done = (err, ok) => {
     setMsg(err ? ['error', err.message] : ['success', ok]);
     apps.reload();
     partners.reload();
+    accounts.reload();
   };
 
-  const review = async (a, approve) => {
+  const review = lock(async (a, approve) => {
     const { error } = await supabase.rpc('review_partner_application', { p_id: a.id, p_approve: approve });
     done(error, `Pengajuan ${a.company_name} ${approve ? 'disetujui' : 'ditolak'}.`);
-  };
+  });
 
-  const submit = async (e) => {
+  const submit = lock(async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget));
     for (const k in f) f[k] = f[k].trim() || null;
@@ -46,15 +51,19 @@ export default function Partners() {
       : await supabase.from('partners').insert(f);
     if (!error) setEditing(null);
     done(error, `Data mitra ${f.company_name} disimpan.`);
-  };
+  });
 
-  const toggle = async (p) => {
+  const toggle = lock(async (p) => {
     const { error } = await supabase.from('partners')
       .update({ is_active: !p.is_active, updated_at: new Date().toISOString() }).eq('id', p.id);
     done(error, `${p.company_name} ${p.is_active ? 'dinonaktifkan' : 'diaktifkan'}.`);
-  };
+  });
 
   const pending = (apps.data ?? []).filter((a) => a.status === 'pending');
+  // Akun mitra yang belum terhubung ke perusahaan, ditambah akun yang sedang terhubung ke data yang diubah.
+  const freeAccounts = (accounts.data ?? []).filter((u) => !partners.data?.some((p) => p.profile_id === u.id));
+  const accountOptions = editing?.profile_id
+    ? [{ id: editing.profile_id, email: editing.account?.email }, ...freeAccounts] : freeAccounts;
 
   return (
     <>
@@ -71,12 +80,19 @@ export default function Partners() {
           {FIELDS.map(([k, label, req]) => (
             <div className="field" key={k}>
               <label htmlFor={`pt-${k}`}>{label}{req && ' *'}</label>
-              <input id={`pt-${k}`} name={k} className="input" required={req} defaultValue={editing[k] ?? ''}
+              <input id={`pt-${k}`} name={k} className="input" {...(req && WAJIB)} defaultValue={editing[k] ?? ''}
                 type={k === 'contact_email' ? 'email' : 'text'} />
             </div>
           ))}
+          <div className="field">
+            <label htmlFor="pt-profile_id">Akun login</label>
+            <select id="pt-profile_id" name="profile_id" className="input" defaultValue={editing.profile_id ?? ''}>
+              <option value="">Tanpa akun</option>
+              {accountOptions.map((u) => <option key={u.id} value={u.id}>{u.email}</option>)}
+            </select>
+          </div>
           <div className="row">
-            <button className="btn btn-primary" type="submit">Simpan</button>
+            <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</button>
             <button className="btn" type="button" onClick={() => setEditing(null)}>Batal</button>
           </div>
         </form>
@@ -96,8 +112,8 @@ export default function Partners() {
                   <td>{a.message || '-'}</td>
                   <td>{tanggal(a.created_at)}</td>
                   <td className="row">
-                    <button className="btn btn-primary" onClick={() => review(a, true)}>Setujui</button>
-                    <button className="btn" onClick={() => review(a, false)}>Tolak</button>
+                    <button className="btn btn-primary" disabled={busy} onClick={() => review(a, true)}>Setujui</button>
+                    <button className="btn" disabled={busy} onClick={() => review(a, false)}>Tolak</button>
                   </td>
                 </tr>
               ))}
@@ -121,7 +137,7 @@ export default function Partners() {
                   <td><Badge map={{ true: ['Aktif', 'green'], false: ['Nonaktif', 'red'] }} value={String(p.is_active)} /></td>
                   <td className="row">
                     <button className="btn" onClick={() => setEditing(p)}>Ubah</button>
-                    <button className="btn" onClick={() => toggle(p)}>{p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                    <button className="btn" disabled={busy} onClick={() => toggle(p)}>{p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>
                   </td>
                 </tr>
               ))}
