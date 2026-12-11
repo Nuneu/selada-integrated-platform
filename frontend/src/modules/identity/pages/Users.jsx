@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { AsyncState, PageHeader } from '@/app/components/ui.jsx';
 import { useApi } from '@/app/hooks/useApi.js';
+import { useBusy } from '@/app/hooks/useBusy.js';
 import { tanggal } from '@/app/lib/format.js';
 import { must, supabase } from '@/app/lib/supabase.js';
-import { pesanError, ROLE, useAuth } from '../auth.jsx';
+import { pesanError, ROLE, useAuth, WAJIB } from '../auth.jsx';
 
 // Kelola pengguna (admin): buat akun, ubah role & status aktif.
 // Pembuatan akun lewat Edge Function admin-create-user (butuh service role key, tidak boleh di frontend).
@@ -12,18 +13,19 @@ export default function Users() {
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [busy, lock] = useBusy();
   const { data, loading, error, reload } = useApi(() =>
     must(supabase.from('profiles').select('*').order('created_at', { ascending: false })),
   );
 
-  const save = async (u, patch, label) => {
+  const save = lock(async (u, patch, label) => {
     setMsg(null);
     const { error: err } = await supabase.from('profiles').update(patch).eq('id', u.id);
     setMsg(err ? ['error', err.message] : ['success', `${u.full_name || u.email}: ${label}`]);
     reload();
-  };
+  });
 
-  const create = async (e) => {
+  const create = lock(async (e) => {
     e.preventDefault();
     setMsg(null);
     const f = Object.fromEntries(new FormData(e.currentTarget));
@@ -34,7 +36,7 @@ export default function Users() {
     setMsg(err ? ['error', pesanError({ message: body?.error ?? body?.message ?? err.message })]
       : ['success', `Akun ${f.email} dibuat sebagai ${ROLE[f.role][0]}.`]);
     reload();
-  };
+  });
 
   const kw = q.trim().toLowerCase();
   const rows = (data ?? []).filter((u) => !kw || `${u.full_name} ${u.email}`.toLowerCase().includes(kw));
@@ -53,7 +55,7 @@ export default function Users() {
           <h3 style={{ marginBottom: 12 }}>Tambah Pengguna</h3>
           <div className="field">
             <label htmlFor="nu-name">Nama lengkap *</label>
-            <input id="nu-name" name="full_name" className="input" required />
+            <input id="nu-name" name="full_name" className="input" {...WAJIB} />
           </div>
           <div className="field">
             <label htmlFor="nu-email">Email *</label>
@@ -71,7 +73,7 @@ export default function Users() {
             </select>
           </div>
           <div className="row">
-            <button className="btn btn-primary" type="submit">Buat Akun</button>
+            <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Memproses…' : 'Buat Akun'}</button>
             <button className="btn" type="button" onClick={() => setCreating(false)}>Batal</button>
           </div>
         </form>
@@ -94,7 +96,7 @@ export default function Users() {
                     <td>{u.phone || '-'}</td>
                     <td>
                       <select
-                        className="input" value={u.role} disabled={self} aria-label={`Role ${u.email}`}
+                        className="input" value={u.role} disabled={self || busy} aria-label={`Role ${u.email}`}
                         onChange={(e) => save(u, { role: e.target.value }, `role diubah ke ${ROLE[e.target.value][0]}`)}
                       >
                         {Object.entries(ROLE).map(([v, [l]]) => <option key={v} value={v}>{l}</option>)}
@@ -102,7 +104,7 @@ export default function Users() {
                     </td>
                     <td>
                       <button
-                        className={`badge ${u.is_active ? 'green' : 'red'}`} disabled={self}
+                        className={`badge ${u.is_active ? 'green' : 'red'}`} disabled={self || busy}
                         title={self ? 'Akun sendiri' : 'Klik untuk mengubah'}
                         onClick={() => save(u, { is_active: !u.is_active }, u.is_active ? 'dinonaktifkan' : 'diaktifkan')}
                       >
