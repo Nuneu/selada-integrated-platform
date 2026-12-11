@@ -14,9 +14,6 @@ Tema: gelap futuristik, biru `#3b82f6` + kuning `#facc15` (`frontend/src/app/sty
 | User & Partner | Nuneu | `frontend/src/modules/identity/` | `feature/user-management` |
 | Business Operations | Gisel | `frontend/src/modules/operations/` | `feature/business-operations` |
 
-Halaman yang sekarang ada masih **DUMMY** (ditandai kotak kuning bertulisan
-"Halaman dummy"). Ganti dengan versi asli, lalu hapus `<DummyNotice />`-nya.
-
 ## Struktur
 
 ```
@@ -25,13 +22,11 @@ frontend/src/
 │   ├── App.jsx           menggabungkan route semua modul
 │   ├── components/       PublicLayout, DashboardLayout, ui.jsx
 │   ├── styles/theme.css  warna & komponen dasar
-│   ├── api/http.js       pembantu fetch + format response standar
 │   ├── hooks/ lib/
 └── modules/
     ├── corporate/        routes.jsx + pages/
     ├── identity/         routes.jsx + pages/
     └── operations/       routes.jsx + pages/ + api/
-backend/                  (Laravel, menyusul)
 database/operations/      SQL modul Operations
 database/corporate/       SQL modul Corporate & Content
 docs/
@@ -57,7 +52,8 @@ Jalankan di SQL Editor Supabase secara berurutan:
 
 1. `database/identity/01_identity_schema.sql` — profil, mitra, RBAC (Nuneu)
 2. `database/operations/01_operations_schema.sql` — proyek, dokumen, katalog, pesanan, laporan (Gisel)
-3. `database/operations/02_seed.sql` — contoh kategori & produk
+3. `database/corporate/01_corporate_schema.sql` — artikel, pesan kontak, portofolio publik (Devina)
+4. `database/operations/02_seed.sql` — contoh kategori & produk
 
 ## Aturan kerja Git
 
