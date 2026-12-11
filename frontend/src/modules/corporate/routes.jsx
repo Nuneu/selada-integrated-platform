@@ -3,7 +3,11 @@
 // `roles` = RBAC tampilan; penegakan sebenarnya ada di RLS database.
 import { RequireAuth } from '@/modules/identity/auth.jsx';
 import Home from './pages/Home.jsx';
+import About from './pages/About.jsx';
+import VisionMission from './pages/VisionMission.jsx';
 import Services from './pages/Services.jsx';
+import Portfolio from './pages/Portfolio.jsx';
+import News from './pages/News.jsx';
 import Contact from './pages/Contact.jsx';
 import Article from './pages/Article.jsx';
 import Articles from './pages/Articles.jsx';
@@ -13,18 +17,23 @@ const STAFF = ['admin', 'karyawan'];
 
 export const publicRoutes = [
   { index: true, element: <Home /> },
+  { path: 'tentang', element: <About /> },
+  { path: 'visi-misi', element: <VisionMission /> },
   { path: 'layanan', element: <Services /> },
-  { path: 'kontak', element: <Contact /> },
+  { path: 'portofolio', element: <Portfolio /> },
+  { path: 'berita', element: <News /> },
   { path: 'berita/:slug', element: <Article /> },
+  { path: 'kontak', element: <Contact /> },
 ];
 
 export const publicNav = [
   { to: '/', label: 'Beranda' },
-  { to: '/#about', label: 'Tentang Kami' },
-  { to: '/#services', label: 'Layanan' },
-  { to: '/#portfolio', label: 'Portofolio' },
-  { to: '/#news', label: 'Berita' },
-  { to: '/#contact', label: 'Kontak' },
+  { to: '/tentang', label: 'Tentang Kami' },
+  { to: '/visi-misi', label: 'Visi & Misi' },
+  { to: '/layanan', label: 'Layanan' },
+  { to: '/portofolio', label: 'Portofolio' },
+  { to: '/berita', label: 'Berita' },
+  { to: '/kontak', label: 'Kontak' },
 ];
 
 export const dashboardRoutes = [

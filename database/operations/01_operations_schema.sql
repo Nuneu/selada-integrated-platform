@@ -303,7 +303,9 @@ alter table public.order_status_logs  enable row level security;
 alter table public.transactions       enable row level security;
 alter table public.reports            enable row level security;
 
+-- get_my_role() = NULL untuk akun nonaktif; setiap cabang "milik sendiri" wajib memeriksanya.
 -- Proyek: staf lihat semua; klien hanya proyek miliknya; tulis = admin.
+-- Syarat klien (masih partner aktif) ada di project_clients_select; subquery di bawah ikut tersaring.
 create policy projects_select on public.projects for select to authenticated
   using (public.is_staff() or (deleted_at is null and exists (
     select 1 from public.project_clients c where c.project_id = projects.id and c.client_id = auth.uid())));
@@ -311,12 +313,12 @@ create policy projects_admin_all on public.projects for all to authenticated
   using (public.get_my_role() = 'admin') with check (public.get_my_role() = 'admin');
 
 create policy project_members_select on public.project_members for select to authenticated
-  using (public.is_staff() or user_id = auth.uid());
+  using (public.is_staff() or (user_id = auth.uid() and public.get_my_role() is not null));
 create policy project_members_admin_all on public.project_members for all to authenticated
   using (public.get_my_role() = 'admin') with check (public.get_my_role() = 'admin');
 
 create policy project_clients_select on public.project_clients for select to authenticated
-  using (public.is_staff() or client_id = auth.uid());
+  using (public.is_staff() or (client_id = auth.uid() and public.get_my_role() = 'partner'));
 create policy project_clients_admin_all on public.project_clients for all to authenticated
   using (public.get_my_role() = 'admin') with check (public.get_my_role() = 'admin');
 
@@ -334,8 +336,7 @@ create policy project_updates_insert on public.project_updates for insert to aut
 create policy documents_select on public.documents for select to authenticated
   using (deleted_at is null and (
     public.get_my_role() = 'admin'
-    or uploaded_by = auth.uid()
-    or (visibility <> 'private' and public.is_staff())
+    or ((visibility <> 'private' or uploaded_by = auth.uid()) and public.is_staff())
     or (visibility = 'shared' and exists (
       select 1 from public.project_clients c where c.project_id = documents.project_id and c.client_id = auth.uid()))
     or exists (select 1 from public.document_access a where a.document_id = documents.id and a.can_view
@@ -343,12 +344,13 @@ create policy documents_select on public.documents for select to authenticated
 create policy documents_insert on public.documents for insert to authenticated
   with check (public.is_staff() and uploaded_by = auth.uid());
 create policy documents_update on public.documents for update to authenticated
-  using (public.get_my_role() = 'admin' or uploaded_by = auth.uid());
+  using (public.get_my_role() = 'admin' or (uploaded_by = auth.uid() and public.is_staff()));
 create policy documents_delete on public.documents for delete to authenticated
-  using (public.get_my_role() = 'admin' or uploaded_by = auth.uid());
+  using (public.get_my_role() = 'admin' or (uploaded_by = auth.uid() and public.is_staff()));
 
 create policy document_access_select on public.document_access for select to authenticated
-  using (public.get_my_role() = 'admin' or user_id = auth.uid() or role = public.get_my_role());
+  using (public.get_my_role() = 'admin' or (user_id = auth.uid() and public.get_my_role() is not null)
+         or role = public.get_my_role());
 create policy document_access_admin_all on public.document_access for all to authenticated
   using (public.get_my_role() = 'admin') with check (public.get_my_role() = 'admin');
 
@@ -357,21 +359,23 @@ create policy product_categories_select on public.product_categories for select 
   using (true);
 create policy product_categories_admin_all on public.product_categories for all to authenticated
   using (public.get_my_role() = 'admin') with check (public.get_my_role() = 'admin');
-create policy products_select on public.products for select to anon, authenticated
-  using (is_active and deleted_at is null);
+-- Pelanggan & pengunjung tidak boleh melihat katalog (Dokumentasi Alur 7.1).
+create policy products_select on public.products for select to authenticated
+  using (is_active and deleted_at is null and public.get_my_role() in ('admin', 'karyawan', 'partner'));
 create policy products_admin_all on public.products for all to authenticated
   using (public.get_my_role() = 'admin') with check (public.get_my_role() = 'admin');
 
--- Keranjang: hanya milik sendiri.
+-- Keranjang: hanya milik sendiri (cart_items ikut tersaring lewat carts).
 create policy carts_own on public.carts for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (user_id = auth.uid() and public.get_my_role() is not null)
+  with check (user_id = auth.uid() and public.get_my_role() is not null);
 create policy cart_items_own on public.cart_items for all to authenticated
   using (exists (select 1 from public.carts c where c.id = cart_id and c.user_id = auth.uid() and c.status = 'active'))
   with check (exists (select 1 from public.carts c where c.id = cart_id and c.user_id = auth.uid() and c.status = 'active'));
 
 -- Pesanan: pelanggan lihat miliknya, staf lihat semua. Tulis hanya lewat RPC.
 create policy orders_select on public.orders for select to authenticated
-  using (customer_id = auth.uid() or public.is_staff());
+  using (public.is_staff() or (customer_id = auth.uid() and public.get_my_role() is not null));
 create policy order_items_select on public.order_items for select to authenticated
   using (exists (select 1 from public.orders o where o.id = order_id));
 create policy order_status_logs_select on public.order_status_logs for select to authenticated
@@ -410,6 +414,7 @@ declare
   r       record;
 begin
   if public.get_my_role() is null then raise exception 'Harus login dengan akun aktif.'; end if;
+  if public.get_my_role() = 'customer' then raise exception 'Pelanggan tidak dapat memesan produk.'; end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Nama pemesan wajib diisi.'; end if;
 
   select id into v_cart from public.carts
@@ -463,7 +468,8 @@ declare
 begin
   select * into o from public.orders where id = p_id for update;
   if not found then raise exception 'Pesanan tidak ditemukan.'; end if;
-  if not (staff or (o.customer_id = auth.uid() and o.status = 'pending' and p_status = 'cancelled')) then
+  if not (staff or (public.get_my_role() is not null and o.customer_id = auth.uid()
+                    and o.status = 'pending' and p_status = 'cancelled')) then
     raise exception 'Tidak diizinkan mengubah pesanan ini.';
   end if;
   if o.status in ('completed', 'cancelled') then raise exception 'Pesanan sudah final.'; end if;
@@ -482,13 +488,21 @@ begin
 end $$;
 
 -- Ringkasan laporan untuk periode (tanggal pesanan). Hanya staf.
-create or replace function public.report_summary(p_start date default null, p_end date default null)
+create or replace function public.report_summary(
+  p_start date default null, p_end date default null, p_tz text default 'Asia/Jakarta')
 returns jsonb language plpgsql stable set search_path = '' as $$
 declare
-  o_from timestamptz := coalesce(p_start, '-infinity'::date);
-  o_to   timestamptz := coalesce(p_end + 1, 'infinity'::date);
+  o_from timestamptz;
+  o_to   timestamptz;
 begin
   if not public.is_staff() then raise exception 'Hanya admin/karyawan.'; end if;
+  if p_tz not in ('Asia/Jakarta', 'Asia/Riyadh', 'Europe/London') then
+    raise exception 'Zona waktu tidak didukung.';
+  end if;
+  o_from := case when p_start is null then '-infinity'::timestamptz
+                 else (p_start::timestamp at time zone p_tz) end;
+  o_to   := case when p_end is null then 'infinity'::timestamptz
+                 else ((p_end + 1)::timestamp at time zone p_tz) end;
   return jsonb_build_object(
     'projects_total',     (select count(*) from public.projects where deleted_at is null),
     'projects_active',    (select count(*) from public.projects where deleted_at is null and status = 'active'),
@@ -516,8 +530,8 @@ revoke execute on function public.checkout(text, text, text, text) from public, 
 grant  execute on function public.checkout(text, text, text, text) to authenticated;
 revoke execute on function public.set_order_status(bigint, public.order_status, text) from public, anon;
 grant  execute on function public.set_order_status(bigint, public.order_status, text) to authenticated;
-revoke execute on function public.report_summary(date, date) from public, anon;
-grant  execute on function public.report_summary(date, date) to authenticated;
+revoke execute on function public.report_summary(date, date, text) from public, anon;
+grant  execute on function public.report_summary(date, date, text) to authenticated;
 
 -- =====================================================================
 -- STORAGE: bucket privat "documents"
@@ -533,4 +547,5 @@ create policy documents_obj_select on storage.objects for select to authenticate
 create policy documents_obj_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'documents' and public.is_staff());
 create policy documents_obj_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'documents' and (public.get_my_role() = 'admin' or owner_id = auth.uid()::text));
+  using (bucket_id = 'documents' and (public.get_my_role() = 'admin'
+         or (owner_id = auth.uid()::text and public.is_staff())));

@@ -1,33 +1,35 @@
 import { useState } from 'react';
 import { Badge, PageHeader } from '@/app/components/ui.jsx';
+import { useBusy } from '@/app/hooks/useBusy.js';
 import { supabase } from '@/app/lib/supabase.js';
-import { ROLE, useAuth } from '../auth.jsx';
+import { pesanError, ROLE, useAuth, WAJIB } from '../auth.jsx';
 
 // Profil pengguna: ubah nama/telepon dan kata sandi.
 // Email, role, dan status hanya bisa diubah admin (dijaga trigger protect_profile_columns).
 export default function Profile() {
   const { profile, refreshProfile } = useAuth();
   const [msg, setMsg] = useState(null);
+  const [busy, lock] = useBusy();
 
-  const saveProfile = async (e) => {
+  const saveProfile = lock(async (e) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const { error } = await supabase.from('profiles')
       .update({ full_name: f.get('full_name').trim(), phone: f.get('phone').trim() || null })
       .eq('id', profile.id);
-    setMsg(error ? ['error', error.message] : ['success', 'Profil disimpan.']);
+    setMsg(error ? ['error', pesanError(error)] : ['success', 'Profil disimpan.']);
     refreshProfile();
-  };
+  });
 
-  const savePassword = async (e) => {
+  const savePassword = lock(async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
     if (f.get('password') !== f.get('password2')) return setMsg(['error', 'Konfirmasi kata sandi tidak sama.']);
     const { error } = await supabase.auth.updateUser({ password: f.get('password') });
-    setMsg(error ? ['error', error.message] : ['success', 'Kata sandi diganti.']);
+    setMsg(error ? ['error', pesanError(error)] : ['success', 'Kata sandi diganti.']);
     if (!error) form.reset();
-  };
+  });
 
   return (
     <>
@@ -46,13 +48,13 @@ export default function Profile() {
           </div>
           <div className="field">
             <label htmlFor="p-name">Nama lengkap</label>
-            <input id="p-name" name="full_name" className="input" required maxLength={150} defaultValue={profile.full_name} />
+            <input id="p-name" name="full_name" className="input" {...WAJIB} maxLength={150} defaultValue={profile.full_name} />
           </div>
           <div className="field">
             <label htmlFor="p-phone">Telepon</label>
             <input id="p-phone" name="phone" className="input" defaultValue={profile.phone ?? ''} />
           </div>
-          <button className="btn btn-primary" type="submit">Simpan</button>
+          <button className="btn btn-primary" type="submit" disabled={busy}>Simpan</button>
         </form>
 
         <form className="card" onSubmit={savePassword}>
@@ -65,7 +67,7 @@ export default function Profile() {
             <label htmlFor="p-pass2">Ulangi kata sandi</label>
             <input id="p-pass2" name="password2" type="password" className="input" required minLength={6} autoComplete="new-password" />
           </div>
-          <button className="btn btn-primary" type="submit">Ganti</button>
+          <button className="btn btn-primary" type="submit" disabled={busy}>Ganti</button>
         </form>
       </div>
     </>

@@ -42,7 +42,7 @@ Selain pengguna internal (admin dan karyawan) dan pelanggan, PT Selada Indonesia
 ## 3. Batasan Masalah
 1. Autentikasi memakai email dan kata sandi melalui Supabase Auth (tanpa login Google/OTP).
 2. Terdapat empat role tetap: **admin, karyawan, partner (mitra), customer (pelanggan)**. Satu pengguna memiliki satu role.
-3. Akun baru dibuat lewat halaman Daftar; role awal selalu *customer*. Admin tidak membuat akun langsung dari dashboard karena pembuatan akun Supabase dari sisi admin membutuhkan *service role key* yang tidak boleh berada di frontend.
+3. Akun baru dibuat lewat halaman Daftar (role awal selalu *customer*) atau oleh admin dari halaman Pengguna (role dipilih admin). Pembuatan akun oleh admin berjalan di Supabase Edge Function `admin-create-user`, karena membutuhkan *service role key* yang tidak boleh berada di frontend.
 4. Admin pertama ditetapkan manual melalui SQL di Supabase.
 5. Penghapusan pengguna diganti dengan menonaktifkan akun (data tetap tersimpan).
 6. Unggah foto profil (`avatar_url`) belum diimplementasikan.
@@ -65,7 +65,7 @@ Selain pengguna internal (admin dan karyawan) dan pelanggan, PT Selada Indonesia
 | F-01 | Mendaftar akun dengan nama, email, kata sandi | Pengunjung |
 | F-02 | Masuk dengan email dan kata sandi | Semua |
 | F-03 | Menolak login untuk akun nonaktif | Sistem |
-| F-04 | Keluar (logout) | Semua pengguna login |
+| F-04 | Keluar (logout) dengan konfirmasi | Semua pengguna login |
 | F-05 | Halaman dashboard hanya bisa dibuka setelah login | Sistem |
 | F-06 | Melihat, mencari, mengubah role, dan mengaktif/nonaktifkan pengguna | Admin |
 | F-07 | Menambah, mengubah, mengaktif/nonaktifkan data mitra | Admin |
@@ -74,6 +74,7 @@ Selain pengguna internal (admin dan karyawan) dan pelanggan, PT Selada Indonesia
 | F-10 | Melihat data perusahaan mitra miliknya | Partner |
 | F-11 | Mengubah nama dan telepon; mengganti kata sandi | Semua pengguna login |
 | F-12 | Menu dan pintasan dashboard tampil sesuai role | Sistem |
+| F-13 | Membuat akun baru (nama, email, kata sandi awal, role); akun langsung aktif tanpa konfirmasi email | Admin |
 
 ### 4.3 Kebutuhan Non-Fungsional
 | Kode | Kebutuhan |
@@ -94,9 +95,10 @@ Browser (React + Vite)
   ├── RequireAuth  ── penjaga route (login, akun aktif, role)
   └── halaman modul ──► supabase-js ──► Supabase
                                           ├── Auth (auth.users, sesi JWT)
-                                          └── PostgreSQL + RLS (profiles, partners, partner_applications)
+                                          ├── PostgreSQL + RLS (profiles, partners, partner_applications)
+                                          └── Edge Function admin-create-user (service role key)
 ```
-Frontend berbicara langsung dengan Supabase memakai *anon key*. Keamanan tidak bergantung pada frontend: setiap query dicek oleh kebijakan RLS memakai identitas dari token JWT pengguna.
+Frontend berbicara langsung dengan Supabase memakai *anon key*. Keamanan tidak bergantung pada frontend: setiap query dicek oleh kebijakan RLS memakai identitas dari token JWT pengguna. Satu-satunya operasi yang butuh hak lebih tinggi, yaitu admin membuat akun, dijalankan di Edge Function (server Supabase) yang memegang *service role key*.
 
 ### 5.2 Perancangan Database (ERD)
 ```mermaid
@@ -136,7 +138,7 @@ erDiagram
         text contact_email
         text message
         enum status "pending|approved|rejected"
-        uuid reviewed_by FK
+        uuid reviewed_by FK "NULL bila akun peninjau dihapus"
         timestamptz reviewed_at
     }
 ```
@@ -150,6 +152,9 @@ Skema lengkap: `database/identity/01_identity_schema.sql`.
 | Akun dinonaktifkan, bukan dihapus | Riwayat data (pengajuan, pesanan) tetap utuh. |
 | Indeks unik pengajuan `pending` per user | Mencegah pengajuan ganda. |
 | Fungsi `review_partner_application` | Status pengajuan, data mitra, dan role berubah dalam satu transaksi. |
+| Fungsi tersebut menolak menyetujui bila role pemohon bukan customer/partner | Pengajuan lama tidak menimpa role pengguna yang sudah dijadikan karyawan atau admin. |
+| Trigger `profiles_sync_partner` | `partners.is_active` mengikuti role akun saat role berubah dari/ke partner, sehingga data mitra tidak tetap aktif setelah akunnya bukan mitra lagi. |
+| Kebijakan insert `partner_applications` hanya menerima status `pending` tanpa data peninjau | Customer tidak bisa membuat pengajuan yang langsung berstatus disetujui lewat API. |
 
 ### 5.3 Matriks Hak Akses (RBAC)
 | Fitur / Data | Admin | Karyawan | Partner | Customer |
@@ -158,6 +163,7 @@ Skema lengkap: `database/identity/01_identity_schema.sql`.
 | Profil sendiri (lihat/ubah nama, telepon, sandi) | ✓ | ✓ | ✓ | ✓ |
 | Ubah role/status/email sendiri | ✓* | ✗ | ✗ | ✗ |
 | Halaman Pengguna (semua profil) | ✓ | ✗ | ✗ | ✗ |
+| Membuat akun baru dengan role tertentu | ✓ | ✗ | ✗ | ✗ |
 | Halaman Mitra (kelola mitra & pengajuan) | ✓ | ✗ | ✗ | ✗ |
 | Halaman Kemitraan | ✗ | ✗ | ✓ (lihat data mitra) | ✓ (ajukan) |
 | Data mitra milik sendiri | ✓ | ✗ | ✓ | ✗ |
@@ -173,13 +179,29 @@ Penegakan dilakukan di dua lapis:
 1. Pengguna mengisi email dan kata sandi → `supabase.auth.signInWithPassword`.
 2. Bila gagal: tampil "Email atau kata sandi salah."
 3. Bila berhasil, profil dicek; jika `is_active = false` sesi langsung dikeluarkan dan tampil "Akun dinonaktifkan".
-4. Diarahkan ke halaman yang tadi dituju (atau `/app`).
+4. Bila profil gagal dimuat karena gangguan jaringan atau server, tampil "Gagal memuat profil" (bukan pesan akun nonaktif); di dashboard tersedia tombol Coba lagi.
+5. Diarahkan ke halaman yang tadi dituju (atau `/app`).
+
+**Logout**
+1. Pengguna menekan Keluar, lalu Ya, keluar pada dialog konfirmasi.
+2. Sesi dihapus dan pengguna diarahkan ke `/login`. Halaman terakhir tidak diingat, sehingga pengguna berikutnya di browser yang sama masuk ke `/app`. Bila sesi berakhir sendiri, halaman terakhir tetap diingat.
 
 **Pengajuan Kemitraan**
 1. Customer mengisi form di halaman Kemitraan → baris `partner_applications` berstatus `pending`.
 2. Admin membuka halaman Mitra → Setujui / Tolak.
 3. Setujui: status `approved`, baris `partners` dibuat, role customer berubah menjadi `partner`. Tolak: status `rejected`.
-4. Pengguna melihat status di halaman Kemitraan.
+4. Pengguna melihat status di halaman Kemitraan. Bila pengiriman gagal, isian form tetap ada.
+
+**Menghubungkan Akun Mitra ke Perusahaan**
+1. Dipakai bila akun menjadi partner tanpa lewat pengajuan (dibuat admin atau role-nya diubah admin). Sebelum dihubungkan, halaman Kemitraan akun itu menampilkan "Data perusahaan belum dihubungkan ke akun kamu."
+2. Admin membuka halaman Mitra → + Mitra Baru atau Ubah, lalu memilih akun pada Akun login. Pilihan hanya berisi akun partner yang belum terhubung ke perusahaan lain.
+
+**Admin Membuat Akun**
+1. Admin membuka halaman Pengguna → + Pengguna Baru, mengisi nama, email, kata sandi awal, dan role.
+2. Frontend memanggil `supabase.functions.invoke('admin-create-user')`; token JWT admin ikut terkirim.
+3. Edge Function memeriksa token dan memastikan pemanggil adalah admin aktif; bila bukan, ditolak (403).
+4. `auth.admin.createUser` membuat akun dengan email langsung terkonfirmasi; trigger `handle_new_user` membuat profil, lalu role diganti sesuai pilihan admin. Bila penggantian role gagal, akun dihapus lagi agar tidak tersisa akun dengan role yang salah.
+5. Admin menyerahkan email dan kata sandi awal ke pengguna; pengguna bisa menggantinya di halaman Profil.
 
 ### 5.5 Rancangan Halaman (UI/UX)
 | Halaman | URL | Isi |
@@ -202,7 +224,8 @@ Topbar dashboard menampilkan nama, role, avatar inisial, dan tombol Keluar. Tamp
 | Berkas | Fungsi |
 |---|---|
 | `frontend/src/app/lib/supabase.js` | Klien Supabase bersama + helper `must()` |
-| `frontend/src/modules/identity/auth.jsx` | `AuthProvider`, `useAuth`, `RequireAuth`, daftar `ROLE` |
+| `frontend/src/app/hooks/useBusy.js` | Kunci aksi selama diproses, mencegah data terkirim dua kali karena klik ganda |
+| `frontend/src/modules/identity/auth.jsx` | `AuthProvider`, `useAuth`, `RequireAuth`, `LogoutButton`, daftar `ROLE`, `pesanError` (terjemahan galat), `WAJIB` (isian wajib, menolak spasi saja) |
 | `frontend/src/modules/identity/routes.jsx` | Route + menu modul beserta `roles` |
 | `frontend/src/modules/identity/pages/Login.jsx` | Halaman masuk |
 | `frontend/src/modules/identity/pages/Register.jsx` | Halaman daftar |
@@ -214,14 +237,17 @@ Topbar dashboard menampilkan nama, role, avatar inisial, dan tombol Keluar. Tamp
 | `frontend/src/app/App.jsx` | `/app` dibungkus `AuthProvider` + `RequireAuth` |
 | `frontend/src/app/components/DashboardLayout.jsx` | Menu difilter per role, info pengguna, tombol Keluar |
 | `database/identity/01_identity_schema.sql` | Skema, fungsi, trigger, dan RLS |
+| `supabase/functions/admin-create-user/index.ts` | Edge Function: admin membuat akun (cek admin, `auth.admin.createUser`, set role) |
 
 ### 6.2 Potongan Kode Penting
 **Penjaga route (RBAC antarmuka)** — `auth.jsx`
 ```jsx
 export function RequireAuth({ roles, children }) {
-  const { loading, session, profile } = useAuth();
+  const { loading, session, profile, profileError, loggedOut } = useAuth();
+  const location = useLocation();
   if (loading) return <div className="card state">Memuat…</div>;
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!session) return <Navigate to="/login" replace state={loggedOut ? null : { from: location.pathname }} />;
+  if (profileError) return /* pesan gagal memuat + tombol Coba lagi */;
   if (!profile?.is_active) return /* pesan akun nonaktif */;
   if (roles && !roles.includes(profile.role)) return /* pesan tidak punya akses */;
   return children;
@@ -240,6 +266,19 @@ create policy profiles_select on public.profiles for select
 ```js
 await supabase.rpc('review_partner_application', { p_id: a.id, p_approve: true });
 ```
+**Status mitra mengikuti role** — trigger database
+```sql
+create trigger profiles_sync_partner
+  after update of role on public.profiles for each row
+  when (old.role is distinct from new.role and 'partner' in (old.role, new.role))
+  execute function public.sync_partner_status();
+```
+**Pencegah klik ganda** — `useBusy.js`, dipakai di Pengguna, Mitra, Kemitraan, dan Profil
+```jsx
+const [busy, lock] = useBusy();
+const submit = lock(async (e) => { /* kirim data */ });
+<button type="submit" disabled={busy}>Simpan</button>
+```
 
 ### 6.3 Panduan untuk Modul Lain
 - Data pengguna: `const { profile, role } = useAuth();` (import dari `@/modules/identity/auth.jsx`).
@@ -253,6 +292,7 @@ await supabase.rpc('review_partner_application', { p_id: a.id, p_approve: true }
 3. Jadikan akun pertama admin lewat SQL Editor Supabase:
    `update public.profiles set role = 'admin' where email = '<email>';`
 4. Bila konfirmasi email aktif di Supabase (Authentication → Providers → Email), konfirmasi dulu email sebelum login.
+5. Deploy Edge Function (sekali saja): Supabase Dashboard → Edge Functions → Deploy a new function → Via Editor, beri nama `admin-create-user`, tempel isi `supabase/functions/admin-create-user/index.ts`, lalu Deploy. Biarkan *Verify JWT* menyala. `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` sudah tersedia otomatis. Alternatif lewat CLI: `npx supabase functions deploy admin-create-user --project-ref <project-ref>`.
 
 ## 7. Pengujian Sistem
 
@@ -267,6 +307,11 @@ Diuji langsung di database Supabase dalam satu transaksi yang dibatalkan (data u
 | D-04 | Customer memanggil `review_partner_application` | Ditolak: "Hanya admin yang boleh meninjau pengajuan" | Berhasil |
 | D-05 | Admin menyetujui pengajuan | Role menjadi `partner`, 1 baris `partners` dibuat | Berhasil |
 | D-06 | Security advisor Supabase setelah perbaikan | Fungsi trigger tidak bisa dipanggil lewat API; tidak ada akses anonim | Berhasil (sisa 2 peringatan disengaja: `get_my_role` hanya mengembalikan role sendiri, `review_partner_application` memeriksa admin di dalam fungsi) |
+| D-07 | Customer mengirim pengajuan dengan status `approved` atau mengisi data peninjau | Ditolak kebijakan RLS | Berhasil |
+| D-08 | Akun admin yang pernah meninjau pengajuan dihapus | Pengajuan tetap ada, `reviewed_by` menjadi NULL | Berhasil |
+| D-09 | Admin menyetujui pengajuan milik pengguna yang sudah menjadi karyawan/admin | Ditolak: "Role pemohon sudah bukan pelanggan. Tolak pengajuan ini."; role tidak berubah | Berhasil |
+| D-10 | Role akun mitra diubah menjadi bukan partner, lalu dikembalikan | `partners.is_active` menjadi false, lalu true lagi | Berhasil |
+| D-11 | Hak eksekusi `sync_partner_status` untuk `anon` dan `authenticated` | Tidak ada, sehingga tidak bisa dipanggil lewat API | Berhasil |
 
 ### 7.2 Pengujian Fungsional Antarmuka (Black Box)
 Isi kolom Hasil saat pengujian di browser.
@@ -274,25 +319,39 @@ Isi kolom Hasil saat pengujian di browser.
 | No | Skenario | Langkah | Hasil yang diharapkan | Hasil |
 |---|---|---|---|---|
 | U-01 | Daftar akun | Isi form /register dengan data valid | Akun dibuat; masuk ke /app atau diminta konfirmasi email | |
-| U-02 | Daftar dengan sandi tidak sama | Isi konfirmasi berbeda | Pesan "Konfirmasi kata sandi tidak sama." | |
-| U-03 | Daftar email terpakai | Pakai email yang sudah ada | Pesan galat, akun tidak dibuat | |
-| U-04 | Login benar | Email + sandi valid | Masuk ke /app | |
-| U-05 | Login salah | Sandi salah | "Email atau kata sandi salah." | |
-| U-06 | Login akun nonaktif | Akun dinonaktifkan admin | "Akun dinonaktifkan. Hubungi admin." | |
-| U-07 | Akses /app tanpa login | Buka /app/users langsung | Diarahkan ke /login, setelah login kembali ke /app/users | |
-| U-08 | Customer buka /app/users | Ketik URL manual | "Kamu tidak punya akses ke halaman ini." | |
-| U-09 | Menu sesuai role | Login sebagai tiap role | Menu Pengguna/Mitra hanya tampil untuk admin | |
-| U-10 | Admin ubah role | Pilih role lain di tabel | Pesan sukses, role berubah | |
-| U-11 | Admin nonaktifkan pengguna | Klik badge Aktif | Badge menjadi Nonaktif | |
-| U-12 | Admin tidak bisa ubah akun sendiri | Lihat baris akun admin | Pilihan role & status nonaktif (disabled) | |
-| U-13 | Cari pengguna | Ketik nama/email | Tabel tersaring | |
-| U-14 | Customer ajukan kemitraan | Isi form Kemitraan | Status Menunggu; form tidak tampil lagi | |
-| U-15 | Admin setujui pengajuan | Klik Setujui | Mitra muncul di Daftar Mitra; role pemohon jadi Mitra | |
-| U-16 | Admin tolak pengajuan | Klik Tolak | Status Ditolak di riwayat | |
-| U-17 | Admin tambah/ubah mitra | Form + Mitra Baru / Ubah | Data tersimpan di tabel | |
-| U-18 | Ubah profil | Ganti nama/telepon | Pesan sukses, nama di topbar berubah | |
-| U-19 | Ganti kata sandi | Isi sandi baru 2x | Pesan sukses; login berikutnya pakai sandi baru | |
-| U-20 | Logout | Klik Keluar | Kembali ke /login, /app tidak bisa dibuka | |
+| U-02 | Daftar dengan sandi tidak sama | Isi konfirmasi berbeda | Pesan "Konfirmasi kata sandi tidak sama." | Berhasil |
+| U-03 | Daftar email terpakai | Pakai email yang sudah ada | Pesan galat, akun tidak dibuat | Berhasil |
+| U-04 | Login benar | Email + sandi valid | Masuk ke /app | Berhasil |
+| U-05 | Login salah | Sandi salah | "Email atau kata sandi salah." | Berhasil |
+| U-06 | Login akun nonaktif | Akun dinonaktifkan admin | "Akun dinonaktifkan. Hubungi admin." | Berhasil |
+| U-07 | Akses /app tanpa login | Buka /app/users langsung | Diarahkan ke /login, setelah login kembali ke /app/users | Berhasil |
+| U-08 | Customer buka /app/users | Ketik URL manual | "Kamu tidak punya akses ke halaman ini." | Berhasil |
+| U-09 | Menu sesuai role | Login sebagai tiap role | Menu Pengguna/Mitra hanya tampil untuk admin | Berhasil |
+| U-10 | Admin ubah role | Pilih role lain di tabel | Pesan sukses, role berubah | Berhasil |
+| U-11 | Admin nonaktifkan pengguna | Klik badge Aktif | Badge menjadi Nonaktif | Berhasil |
+| U-12 | Admin tidak bisa ubah akun sendiri | Lihat baris akun admin | Pilihan role & status nonaktif (disabled) | Berhasil |
+| U-13 | Cari pengguna | Ketik nama/email | Tabel tersaring | Berhasil |
+| U-14 | Customer ajukan kemitraan | Isi form Kemitraan | Status Menunggu; form tidak tampil lagi | Berhasil |
+| U-15 | Admin setujui pengajuan | Klik Setujui | Mitra muncul di Daftar Mitra; role pemohon jadi Mitra | Berhasil |
+| U-16 | Admin tolak pengajuan | Klik Tolak | Status Ditolak di riwayat | Berhasil |
+| U-17 | Admin tambah/ubah mitra | Form + Mitra Baru / Ubah | Data tersimpan di tabel | Berhasil |
+| U-18 | Ubah profil | Ganti nama/telepon | Pesan sukses, nama di topbar berubah | Berhasil |
+| U-19 | Ganti kata sandi | Isi sandi baru 2x | Pesan sukses; login berikutnya pakai sandi baru | Berhasil |
+| U-20 | Logout | Klik Keluar, lalu Ya, keluar pada dialog konfirmasi | Kembali ke /login, /app tidak bisa dibuka | Berhasil |
+| U-21 | Admin buat akun | Pengguna → + Pengguna Baru, isi data, role Karyawan | Pesan sukses; akun muncul di tabel dengan role Karyawan; akun bisa langsung login | Berhasil |
+| U-22 | Admin buat akun dengan email terpakai | Isi email yang sudah terdaftar | "Email sudah terdaftar."; akun tidak dibuat | Berhasil |
+| U-23 | Non-admin memanggil Edge Function | Login sebagai non-admin (mis. karyawan), lalu dari console browser kirim `fetch` POST ke `/functions/v1/admin-create-user` memakai token login tersebut | Ditolak: "Hanya admin yang boleh membuat akun." | Berhasil |
+| U-24 | Batal logout | Klik Keluar, lalu Batal (atau tekan Esc / klik di luar dialog) | Tetap di halaman yang sama, masih login | Berhasil |
+| U-25 | Isian wajib hanya spasi | Isi nama dengan spasi di Daftar, Profil, Mitra, atau Kemitraan, lalu kirim | Form tidak terkirim, data tidak berubah | Berhasil |
+| U-26 | Klik ganda tombol kirim | Klik dua kali Buat Akun, Simpan mitra, Setujui, atau Kirim Pengajuan | Data diproses satu kali; tombol nonaktif selama diproses | Berhasil |
+| U-27 | Hubungkan akun mitra ke perusahaan | Mitra → + Mitra Baru, pilih Akun login, Simpan; lalu login sebagai mitra | Data perusahaan tampil di halaman Kemitraan mitra tersebut | Berhasil |
+| U-28 | Mitra belum dihubungkan ke perusahaan | Login sebagai mitra tanpa data perusahaan, buka Kemitraan | "Data perusahaan belum dihubungkan ke akun kamu. Hubungi admin." | Berhasil |
+| U-29 | Pengajuan ditolak server | Kirim pengajuan saat masih ada pengajuan menunggu | "Masih ada pengajuan yang menunggu ditinjau."; isian form tidak hilang | Berhasil |
+| U-30 | Profil gagal dimuat | Buka /app saat server bermasalah, lalu klik Coba lagi setelah pulih | "Gagal memuat profil…", lalu dashboard tampil | Berhasil |
+| U-31 | Sandi baru sama dengan yang lama | Profil → isi sandi lama sebagai sandi baru | "Kata sandi baru harus berbeda dari yang lama." | Berhasil |
+| U-32 | Ganti pengguna setelah logout | Admin logout di /app/users, lalu customer login di browser yang sama | Customer masuk ke /app, bukan ke halaman terakhir admin | Berhasil |
+
+U-25 s.d. U-32 dijalankan otomatis di Google Chrome dengan server Supabase tiruan di komputer lokal, agar data uji tidak masuk ke database tim. Aturan di sisi database diuji terpisah pada 7.1.
 
 ## 8. Hasil dan Evaluasi Pengembangan
 
@@ -302,15 +361,14 @@ Fitur dalam ruang lingkup PDF SIP bagian 4.2 telah diimplementasikan:
 | Ruang lingkup | Status |
 |---|---|
 | Authentication dan Login | Selesai (daftar, masuk, keluar, cek akun nonaktif) |
-| User Management | Selesai (lihat, cari, ubah role, aktif/nonaktif) |
+| User Management | Selesai (lihat, cari, buat akun, ubah role, aktif/nonaktif) |
 | Partner Management | Selesai (CRUD mitra, alur pengajuan & persetujuan) |
 | User Profile | Selesai (ubah data diri, ganti kata sandi) |
 | Role-Based Access Control | Selesai (antarmuka + RLS database) |
 | Dashboard berdasarkan hak akses | Selesai (menu, statistik admin, pintasan per role) |
 
 ### 8.2 Evaluasi dan Pengembangan Lanjutan
-1. **Pembuatan akun oleh admin** — perlu Supabase Edge Function dengan *service role key* (tidak boleh di frontend).
-2. **Lupa kata sandi** — dapat ditambahkan dengan `supabase.auth.resetPasswordForEmail`.
-3. **Foto profil** — kolom `avatar_url` sudah tersedia; perlu Supabase Storage.
-4. **Log aktivitas** — mencatat siapa mengubah role/status kapan.
-5. **Integrasi modul lain** — modul Operations sudah merujuk `public.profiles(id)` (uuid) dan memakai `roles` pada menunya; modul Corporate menyusul dengan pola yang sama.
+1. **Lupa kata sandi** — dapat ditambahkan dengan `supabase.auth.resetPasswordForEmail`.
+2. **Foto profil** — kolom `avatar_url` sudah tersedia; perlu Supabase Storage.
+3. **Log aktivitas** — mencatat siapa mengubah role/status kapan, termasuk akun yang dibuat admin.
+4. **Integrasi modul lain** — modul Operations sudah merujuk `public.profiles(id)` (uuid) dan memakai `roles` pada menunya; modul Corporate menyusul dengan pola yang sama.

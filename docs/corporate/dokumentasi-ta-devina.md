@@ -227,19 +227,19 @@ Isi kolom Hasil saat pengujian di browser.
 
 | No | Skenario | Langkah | Hasil yang diharapkan | Hasil |
 |---|---|---|---|---|
-| C-01 | Beranda tanpa login | Buka `/` | Semua bagian tampil; portofolio/berita kosong menampilkan keterangan | |
-| C-02 | Portofolio | Admin tandai proyek Selesai tampil, buka `/` | Proyek muncul di Portofolio | |
-| C-03 | Kirim pesan | Isi formulir Kontak | Pesan sukses, formulir kosong | |
-| C-04 | Pesan tidak valid | Email salah / pesan < 5 karakter | Pesan galat, data tidak tersimpan | |
-| C-05 | Menu sesuai role | Login customer | Menu Corporate & Content tidak tampil | |
-| C-06 | Akses tanpa hak | Customer buka `/app/articles` | "Kamu tidak punya akses ke halaman ini." | |
-| C-07 | Tambah artikel draft | Staf isi form, status Draft | Muncul di tabel, tidak tampil di Beranda | |
-| C-08 | Terbitkan artikel | Ubah status ke Terbit | Tanggal terbit terisi, muncul di Berita Beranda | |
-| C-09 | Detail berita | Klik judul di Beranda | Halaman `/berita/<slug>` tampil | |
-| C-10 | Judul ganda | Buat artikel dengan judul yang sama | Pesan slug sudah dipakai | |
-| C-11 | Hapus artikel | Klik Hapus, konfirmasi | Hilang dari tabel dan website | |
-| C-12 | Proses pesan | Staf ubah status ke Diproses, tambah catatan | Status & catatan tersimpan | |
-| C-13 | Hapus pesan | Admin klik Hapus | Pesan hilang; tombol tidak ada untuk karyawan | |
+| C-01 | Beranda tanpa login | Buka `/` | Semua bagian tampil; portofolio/berita kosong menampilkan keterangan | Berhasil |
+| C-02 | Portofolio | Admin tandai proyek Selesai tampil, buka `/` | Proyek muncul di Portofolio | Berhasil |
+| C-03 | Kirim pesan | Isi formulir Kontak | Pesan sukses, formulir kosong | Berhasil |
+| C-04 | Pesan tidak valid | Email salah / pesan < 5 karakter | Pesan galat, data tidak tersimpan | Berhasil |
+| C-05 | Menu sesuai role | Login customer | Menu Corporate & Content tidak tampil | Berhasil |
+| C-06 | Akses tanpa hak | Customer buka `/app/articles` | "Kamu tidak punya akses ke halaman ini." | Berhasil |
+| C-07 | Tambah artikel draft | Staf isi form, status Draft | Muncul di tabel, tidak tampil di Beranda | Berhasil |
+| C-08 | Terbitkan artikel | Ubah status ke Terbit | Tanggal terbit terisi, muncul di Berita Beranda | Berhasil |
+| C-09 | Detail berita | Klik judul di Beranda | Halaman `/berita/<slug>` tampil | Berhasil |
+| C-10 | Judul ganda | Buat artikel dengan judul yang sama | Pesan slug sudah dipakai | Berhasil |
+| C-11 | Hapus artikel | Klik Hapus, konfirmasi | Hilang dari tabel dan website | Berhasil |
+| C-12 | Proses pesan | Staf ubah status ke Diproses, tambah catatan | Status & catatan tersimpan | Berhasil |
+| C-13 | Hapus pesan | Admin klik Hapus | Pesan hilang; tombol tidak ada untuk karyawan | Berhasil |
 
 ## 8. Hasil dan Evaluasi Pengembangan
 

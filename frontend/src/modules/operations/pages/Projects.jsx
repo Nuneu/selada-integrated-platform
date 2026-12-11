@@ -89,7 +89,7 @@ export default function Projects() {
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th>Kode</th><th>Nama</th><th>Status</th><th>Progres</th><th>Tenggat</th></tr>
+                <tr><th>Kode</th><th>Nama</th><th>Status</th><th>Progres</th><th>Tenggat</th><th></th></tr>
               </thead>
               <tbody>
                 {rows.map((p) => (
@@ -99,6 +99,7 @@ export default function Projects() {
                     <td><Badge map={PROJECT_STATUS} value={p.status} /></td>
                     <td style={{ width: 200 }}><Progress value={p.progress} /></td>
                     <td>{tanggal(p.due_date)}</td>
+                    <td><Link to={`/app/projects/${p.id}`} className="btn">Detail</Link></td>
                   </tr>
                 ))}
               </tbody>

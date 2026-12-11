@@ -139,6 +139,11 @@ export default function ProjectDetail() {
                       {p.is_published ? 'Sembunyikan dari portofolio' : 'Tampilkan di portofolio'}
                     </button>
                     <button className="btn" onClick={remove}>Hapus proyek</button>
+                    {p.status !== 'completed' && !p.is_published && (
+                      <small style={{ color: 'var(--muted)', width: '100%' }}>
+                        Ubah status ke Selesai lewat form Tambah Progres agar bisa tampil di portofolio.
+                      </small>
+                    )}
                   </div>
                 )}
               </div>

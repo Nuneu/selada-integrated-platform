@@ -114,7 +114,7 @@ export default function Products() {
                 {buyer && (
                   <button
                     className="btn btn-primary" disabled={p.stock === 0}
-                    onClick={() => run(() => api.addToCart(p.id), `${p.name} ditambahkan ke keranjang.`)}
+                    onClick={() => run(() => api.addToCart(p.id, 1, p.stock), `${p.name} ditambahkan ke keranjang.`)}
                   >
                     {p.stock === 0 ? 'Habis' : '+ Keranjang'}
                   </button>

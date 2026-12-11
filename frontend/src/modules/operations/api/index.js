@@ -91,12 +91,16 @@ export const api = {
         .eq('status', 'active').maybeSingle(),
     ),
 
-  async addToCart(product_id, quantity = 1) {
+  // stock null = layanan (tanpa batas). Batas final tetap dicek di checkout().
+  async addToCart(product_id, quantity = 1, stock = null) {
     let cart = await must(supabase.from('carts').select('id').eq('status', 'active').maybeSingle());
     if (!cart) cart = await must(supabase.from('carts').insert({}).select('id').single());
     const item = await must(
       supabase.from('cart_items').select('id, quantity').eq('cart_id', cart.id).eq('product_id', product_id).maybeSingle(),
     );
+    if (stock != null && (item?.quantity ?? 0) + quantity > stock) {
+      throw new Error(`Stok tidak cukup (sisa ${stock}).`);
+    }
     return item
       ? must(supabase.from('cart_items').update({ quantity: item.quantity + quantity }).eq('id', item.id))
       : must(supabase.from('cart_items').insert({ cart_id: cart.id, product_id, quantity }));
@@ -122,8 +126,8 @@ export const api = {
     must(supabase.rpc('set_order_status', { p_id: id, p_status: status, p_note: note ?? null })),
 
   // ---------- Laporan ----------
-  getReportSummary: (start = null, end = null) =>
-    must(supabase.rpc('report_summary', { p_start: start, p_end: end })),
+  getReportSummary: (start = null, end = null, tz = 'Asia/Jakarta') =>
+    must(supabase.rpc('report_summary', { p_start: start, p_end: end, p_tz: tz })),
   saveReport: (payload) => must(supabase.from('reports').insert(payload)),
   getReports: () => must(supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(20)),
 };
