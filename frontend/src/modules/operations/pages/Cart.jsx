@@ -13,11 +13,13 @@ export default function Cart() {
   const [busy, setBusy] = useState(false);
 
   const lines = data?.cart_items ?? [];
-  const total = lines.reduce((s, l) => s + l.products.price * l.quantity, 0);
+  // products null = produk dinonaktifkan/dihapus, disembunyikan RLS.
+  const hasUnavailable = lines.some((l) => !l.products);
+  const total = lines.reduce((s, l) => s + (l.products?.price ?? 0) * l.quantity, 0);
 
   const setQty = async (l, qty) => {
     setMsg(null);
-    const stock = l.products.stock;
+    const stock = l.products?.stock;
     if (stock != null && qty > stock) {
       setMsg(['error', `Stok "${l.products.name}" tidak cukup (sisa ${stock}).`]);
       qty = stock;
@@ -60,7 +62,12 @@ export default function Cart() {
               <table>
                 <thead><tr><th>Produk</th><th className="num">Harga</th><th className="num">Jumlah</th><th className="num">Subtotal</th><th /></tr></thead>
                 <tbody>
-                  {lines.map((l) => (
+                  {lines.map((l) => !l.products ? (
+                    <tr key={l.id}>
+                      <td colSpan={4} style={{ color: 'var(--muted)' }}>Produk sudah tidak tersedia</td>
+                      <td><button className="btn" onClick={() => setQty(l, 0)}>Hapus</button></td>
+                    </tr>
+                  ) : (
                     <tr key={l.id}>
                       <td>{l.products.name}</td>
                       <td className="num">{rupiah(l.products.price)}</td>
@@ -107,7 +114,8 @@ export default function Cart() {
               <label htmlFor="co-note">Catatan</label>
               <textarea id="co-note" name="note" className="input" rows={2} />
             </div>
-            <button className="btn btn-accent" type="submit" disabled={busy}>{busy ? 'Memproses…' : 'Checkout'}</button>
+            {hasUnavailable && <p style={{ color: 'var(--muted)', marginBottom: 12 }}>Hapus produk yang tidak tersedia dulu untuk checkout.</p>}
+            <button className="btn btn-accent" type="submit" disabled={busy || hasUnavailable}>{busy ? 'Memproses…' : 'Checkout'}</button>
           </form>
         </div>
       </AsyncState>
