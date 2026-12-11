@@ -156,20 +156,22 @@ alter table public.profiles enable row level security;
 alter table public.partners enable row level security;
 alter table public.partner_applications enable row level security;
 
+-- get_my_role() = NULL untuk akun nonaktif. Hanya profiles_select yang tetap terbuka untuk
+-- akun itu, karena frontend membaca is_active untuk menampilkan pesan "Akun dinonaktifkan".
 create policy profiles_select on public.profiles for select
   using (id = auth.uid() or public.get_my_role() = 'admin');
 create policy profiles_update on public.profiles for update
-  using (id = auth.uid() or public.get_my_role() = 'admin');
+  using ((id = auth.uid() and public.get_my_role() is not null) or public.get_my_role() = 'admin');
 create policy profiles_delete on public.profiles for delete
   using (public.get_my_role() = 'admin');
 
 create policy partners_select on public.partners for select
-  using (profile_id = auth.uid() or public.get_my_role() = 'admin');
+  using ((profile_id = auth.uid() and public.get_my_role() is not null) or public.get_my_role() = 'admin');
 create policy partners_admin_all on public.partners for all
   using (public.get_my_role() = 'admin') with check (public.get_my_role() = 'admin');
 
 create policy applications_select on public.partner_applications for select
-  using (applicant_id = auth.uid() or public.get_my_role() = 'admin');
+  using ((applicant_id = auth.uid() and public.get_my_role() is not null) or public.get_my_role() = 'admin');
 create policy applications_insert on public.partner_applications for insert
   with check (applicant_id = auth.uid() and public.get_my_role() = 'customer'
               and status = 'pending' and reviewed_by is null and reviewed_at is null);
