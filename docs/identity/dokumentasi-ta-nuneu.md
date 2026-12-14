@@ -312,6 +312,7 @@ Diuji langsung di database Supabase dalam satu transaksi yang dibatalkan (data u
 | D-09 | Admin menyetujui pengajuan milik pengguna yang sudah menjadi karyawan/admin | Ditolak: "Role pemohon sudah bukan pelanggan. Tolak pengajuan ini."; role tidak berubah | Berhasil |
 | D-10 | Role akun mitra diubah menjadi bukan partner, lalu dikembalikan | `partners.is_active` menjadi false, lalu true lagi | Berhasil |
 | D-11 | Hak eksekusi `sync_partner_status` untuk `anon` dan `authenticated` | Tidak ada, sehingga tidak bisa dipanggil lewat API | Berhasil |
+| D-12 | Akun mitra dinonaktifkan admin, lalu memakai token lamanya untuk membaca data mitra, membaca pengajuan, dan mengubah profil | `get_my_role()` kosong; baris `partners` dan `partner_applications` tidak terlihat; ubah profil tidak mengenai baris apa pun; baris profil sendiri tetap terbaca (untuk pesan "Akun dinonaktifkan") | Berhasil |
 
 ### 7.2 Pengujian Fungsional Antarmuka (Black Box)
 Isi kolom Hasil saat pengujian di browser.
