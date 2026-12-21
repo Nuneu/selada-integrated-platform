@@ -4,7 +4,7 @@ import { useApi } from '@/app/hooks/useApi.js';
 import { useBusy } from '@/app/hooks/useBusy.js';
 import { tanggal } from '@/app/lib/format.js';
 import { must, supabase } from '@/app/lib/supabase.js';
-import { WAJIB } from '../auth.jsx';
+import { ROLE, WAJIB } from '../auth.jsx';
 
 const APP_STATUS = { pending: ['Menunggu', 'yellow'], approved: ['Disetujui', 'green'], rejected: ['Ditolak', 'red'] };
 const FIELDS = [
@@ -53,9 +53,17 @@ export default function Partners() {
     done(error, `Data mitra ${f.company_name} disimpan.`);
   });
 
+  // Hak akses mengikuti role akun (get_my_role), bukan partners.is_active. Jadi mitra yang punya akun
+  // dinonaktifkan dengan mengubah role partner -> customer (dan sebaliknya); trigger profiles_sync_partner
+  // ikut mengubah partners.is_active. Mitra tanpa akun tidak bisa login, cukup datanya yang diubah.
   const toggle = lock(async (p) => {
-    const { error } = await supabase.from('partners')
-      .update({ is_active: !p.is_active, updated_at: new Date().toISOString() }).eq('id', p.id);
+    const [from, to] = p.is_active ? ['partner', 'customer'] : ['customer', 'partner'];
+    let { data, error } = p.profile_id
+      ? await supabase.from('profiles').update({ role: to }).eq('id', p.profile_id).eq('role', from).select('id')
+      : await supabase.from('partners')
+        .update({ is_active: !p.is_active, updated_at: new Date().toISOString() }).eq('id', p.id).select('id');
+    // Role akun bukan `from` (mis. sudah diubah jadi karyawan): jangan timpa role staf.
+    if (!error && !data.length) error = new Error(`Role akun ${p.account?.email} bukan ${ROLE[from][0]}. Ubah lewat halaman Pengguna.`);
     done(error, `${p.company_name} ${p.is_active ? 'dinonaktifkan' : 'diaktifkan'}.`);
   });
 

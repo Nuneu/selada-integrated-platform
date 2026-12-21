@@ -153,7 +153,7 @@ Skema lengkap: `database/identity/01_identity_schema.sql`.
 | Indeks unik pengajuan `pending` per user | Mencegah pengajuan ganda. |
 | Fungsi `review_partner_application` | Status pengajuan, data mitra, dan role berubah dalam satu transaksi. |
 | Fungsi tersebut menolak menyetujui bila role pemohon bukan customer/partner | Pengajuan lama tidak menimpa role pengguna yang sudah dijadikan karyawan atau admin. |
-| Trigger `profiles_sync_partner` | `partners.is_active` mengikuti role akun saat role berubah dari/ke partner, sehingga data mitra tidak tetap aktif setelah akunnya bukan mitra lagi. |
+| Trigger `profiles_sync_partner` | `partners.is_active` mengikuti role akun saat role berubah dari/ke partner, sehingga data mitra tidak tetap aktif setelah akunnya bukan mitra lagi. Tombol Nonaktifkan di halaman Mitra memakai trigger ini: role akun diubah ke `customer`, karena hak akses dibaca dari role akun, bukan dari `partners.is_active`. |
 | Kebijakan insert `partner_applications` hanya menerima status `pending` tanpa data peninjau | Customer tidak bisa membuat pengajuan yang langsung berstatus disetujui lewat API. |
 
 ### 5.3 Matriks Hak Akses (RBAC)
@@ -313,6 +313,8 @@ Diuji langsung di database Supabase dalam satu transaksi yang dibatalkan (data u
 | D-10 | Role akun mitra diubah menjadi bukan partner, lalu dikembalikan | `partners.is_active` menjadi false, lalu true lagi | Berhasil |
 | D-11 | Hak eksekusi `sync_partner_status` untuk `anon` dan `authenticated` | Tidak ada, sehingga tidak bisa dipanggil lewat API | Berhasil |
 | D-12 | Akun mitra dinonaktifkan admin, lalu memakai token lamanya untuk membaca data mitra, membaca pengajuan, dan mengubah profil | `get_my_role()` kosong; baris `partners` dan `partner_applications` tidak terlihat; ubah profil tidak mengenai baris apa pun; baris profil sendiri tetap terbaca (untuk pesan "Akun dinonaktifkan") | Berhasil |
+| D-13 | Admin menekan Nonaktifkan pada mitra yang punya akun, lalu Aktifkan lagi (query sama dengan frontend) | Role akun menjadi `customer` dan `partners.is_active` false; mitra tidak lagi melihat proyek, dokumen, progres, dan produk. Setelah diaktifkan, role kembali `partner` dan semua akses kembali | Berhasil |
+| D-14 | Tombol Aktifkan/Nonaktifkan pada mitra yang role akunnya tidak sesuai (mis. sudah diubah jadi karyawan) | Tidak ada baris yang berubah, role staf tidak tertimpa; admin mendapat pesan "Role akun ... bukan ... Ubah lewat halaman Pengguna." | Berhasil |
 
 ### 7.2 Pengujian Fungsional Antarmuka (Black Box)
 Isi kolom Hasil saat pengujian di browser.
@@ -351,6 +353,7 @@ Isi kolom Hasil saat pengujian di browser.
 | U-30 | Profil gagal dimuat | Buka /app saat server bermasalah, lalu klik Coba lagi setelah pulih | "Gagal memuat profil…", lalu dashboard tampil | Berhasil |
 | U-31 | Sandi baru sama dengan yang lama | Profil → isi sandi lama sebagai sandi baru | "Kata sandi baru harus berbeda dari yang lama." | Berhasil |
 | U-32 | Ganti pengguna setelah logout | Admin logout di /app/users, lalu customer login di browser yang sama | Customer masuk ke /app, bukan ke halaman terakhir admin | Berhasil |
+| U-33 | Nonaktifkan mitra mencabut akses | Mitra → Nonaktifkan pada mitra yang punya akun, lalu login sebagai mitra tersebut | Status Nonaktif; akun masuk sebagai Pelanggan; menu Proyek, Dokumen, Katalog Produk, Keranjang, dan Pesanan tidak muncul | |
 
 U-25 s.d. U-32 dijalankan otomatis di Google Chrome dengan server Supabase tiruan di komputer lokal, agar data uji tidak masuk ke database tim. Aturan di sisi database diuji terpisah pada 7.1.
 
