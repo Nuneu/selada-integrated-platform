@@ -353,9 +353,9 @@ Isi kolom Hasil saat pengujian di browser.
 | U-30 | Profil gagal dimuat | Buka /app saat server bermasalah, lalu klik Coba lagi setelah pulih | "Gagal memuat profil…", lalu dashboard tampil | Berhasil |
 | U-31 | Sandi baru sama dengan yang lama | Profil → isi sandi lama sebagai sandi baru | "Kata sandi baru harus berbeda dari yang lama." | Berhasil |
 | U-32 | Ganti pengguna setelah logout | Admin logout di /app/users, lalu customer login di browser yang sama | Customer masuk ke /app, bukan ke halaman terakhir admin | Berhasil |
-| U-33 | Nonaktifkan mitra mencabut akses | Mitra → Nonaktifkan pada mitra yang punya akun, lalu login sebagai mitra tersebut | Status Nonaktif; akun masuk sebagai Pelanggan; menu Proyek, Dokumen, Katalog Produk, Keranjang, dan Pesanan tidak muncul | |
+| U-33 | Nonaktifkan mitra mencabut akses | Mitra → Nonaktifkan pada mitra yang punya akun, lalu login sebagai mitra tersebut | Status Nonaktif; akun masuk sebagai Pelanggan; menu Proyek, Dokumen, Katalog Produk, Keranjang, dan Pesanan tidak muncul | Berhasil |
 
-U-25 s.d. U-32 dijalankan otomatis di Google Chrome dengan server Supabase tiruan di komputer lokal, agar data uji tidak masuk ke database tim. Aturan di sisi database diuji terpisah pada 7.1.
+U-25 s.d. U-33 dijalankan otomatis di Google Chrome dengan server Supabase tiruan di komputer lokal, agar data uji tidak masuk ke database tim. Aturan di sisi database diuji terpisah pada 7.1.
 
 ## 8. Hasil dan Evaluasi Pengembangan
 
