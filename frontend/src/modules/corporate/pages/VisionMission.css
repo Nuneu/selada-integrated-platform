@@ -1,0 +1,559 @@
+/* Page-scoped visual system for Visi & Misi. */
+.vision-mission-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #fff;
+  transition: background-color .3s ease;
+}
+
+.vision-mission__backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.vision-mission__glow {
+  position: absolute;
+  display: block;
+  width: clamp(240px, 32vw, 390px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(72px);
+}
+
+.vision-mission__glow--top {
+  top: -150px;
+  right: 3%;
+  background: rgba(96, 165, 250, .19);
+}
+
+.vision-mission__glow--bottom {
+  bottom: -180px;
+  left: 1%;
+  background: rgba(56, 189, 248, .17);
+}
+
+.vision-mission__dots {
+  position: absolute;
+  width: 190px;
+  color: rgba(59, 130, 246, .28);
+}
+
+.vision-mission__dots--top {
+  top: 26px;
+  right: 8%;
+}
+
+.vision-mission__dots--bottom {
+  bottom: 34px;
+  left: 9%;
+  width: 220px;
+  color: rgba(59, 130, 246, .23);
+}
+
+.vision-mission__wrap {
+  max-width: 100%;
+}
+
+.vision-mission__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(18px, 2vw, 26px);
+}
+
+.vision-card,
+.mission-card {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid;
+  border-radius: 24px;
+  transition: background .3s ease, border-color .3s ease, box-shadow .3s ease;
+}
+
+.vision-card {
+  grid-column: span 6;
+  min-height: 0;
+  isolation: isolate;
+  padding: clamp(22px, 2.5vw, 32px);
+  border-color: rgba(147, 197, 253, .8);
+  background: linear-gradient(135deg, #fff 0%, #f4f9ff 48%, #e5f1ff 100%);
+  box-shadow: 0 24px 54px rgba(30, 64, 175, .1);
+}
+
+.vision-card:hover {
+  box-shadow: 0 28px 64px rgba(30, 64, 175, .15);
+}
+
+.vision-card::before {
+  position: absolute;
+  inset: -8px;
+  z-index: -1;
+  border-radius: 34px;
+  background: linear-gradient(135deg, rgba(96, 165, 250, .3), rgba(125, 211, 252, .12), transparent 70%);
+  content: "";
+  filter: blur(8px);
+  opacity: .8;
+  transition: opacity .5s ease;
+}
+
+.vision-card:hover::before {
+  opacity: 1;
+}
+
+.vision-card__glow {
+  position: absolute;
+  top: -82px;
+  right: -78px;
+  width: 190px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(96, 165, 250, .14);
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+.vision-card__quote {
+  position: absolute;
+  top: 18px;
+  right: 32px;
+  color: rgba(37, 99, 235, .16);
+  font-family: Georgia, serif;
+  font-size: clamp(96px, 9vw, 132px);
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.vision-card__corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 160px;
+  height: 160px;
+  border-top-left-radius: 100%;
+  background: linear-gradient(315deg, rgba(59, 130, 246, .12), transparent 72%);
+  pointer-events: none;
+}
+
+.vision-card__content,
+.mission-card__content {
+  position: relative;
+  z-index: 1;
+}
+
+.vision-card .sip-pill,
+.mission-card .sip-pill {
+  margin-bottom: 16px;
+  padding: 4px 11px;
+  border: 1px solid rgba(147, 197, 253, .38);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.vision-card .sip-pill {
+  background: rgba(219, 234, 254, .82);
+  color: #1e40af;
+}
+
+.vision-card h2,
+.mission-card h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.vision-card h2 {
+  color: #0b1f44;
+}
+
+.vision-card blockquote {
+  max-width: 640px;
+  margin: 0;
+  color: #172f50;
+  font-size: clamp(19px, 1.65vw, 24px);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -.01em;
+}
+
+.vision-card__rule {
+  position: relative;
+  height: 1px;
+  margin-top: 20px;
+  background: rgba(59, 130, 246, .25);
+}
+
+.vision-card__rule span {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #facc15;
+  box-shadow: 0 0 9px rgba(250, 204, 21, .5);
+  transform: translateY(-50%);
+}
+
+.mission-card {
+  grid-column: span 6;
+  margin-top: 48px;
+  padding: clamp(22px, 2.5vw, 32px);
+  border-color: rgba(219, 234, 254, .95);
+  background: #fff;
+  box-shadow: 0 24px 54px rgba(30, 64, 175, .09);
+}
+
+.mission-card__accent {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #2563eb, #38bdf8 55%, #60a5fa);
+}
+
+.mission-card__orb {
+  position: absolute;
+  right: -68px;
+  bottom: -72px;
+  width: 132px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(239, 246, 255, .9);
+  pointer-events: none;
+}
+
+.mission-card .sip-pill {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.mission-card h2 {
+  color: #0b1f44;
+}
+
+.mission-list {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mission-list__item {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  transition: background-color .3s ease, border-color .3s ease, color .3s ease;
+}
+
+.mission-list__number {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  flex: none;
+  border-radius: 11px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color .3s ease, color .3s ease;
+}
+
+.mission-list__item p {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.52;
+  transition: color .3s ease;
+}
+
+.mission-list__item:hover {
+  border-color: #bfdbfe;
+  background: rgba(239, 246, 255, .82);
+}
+
+.mission-list__item:hover .mission-list__number {
+  background: #2563eb;
+  color: #fff;
+}
+
+.mission-list__item:hover p {
+  color: #0f172a;
+}
+
+/* Nilai Inti: compact row sizing and the same cursor-following highlight as Misi. */
+.vision-values-section {
+  padding-block: clamp(40px, 5vw, 64px);
+}
+
+.vision-values__row {
+  border-bottom-color: var(--line);
+  transition: background-color .3s ease, border-color .3s ease, color .3s ease;
+}
+
+.vision-values__icon {
+  width: 40px;
+  height: 40px;
+  transition: background-color .3s ease, color .3s ease;
+}
+
+.vision-values__icon .sip-ic {
+  width: 20px;
+  height: 20px;
+}
+
+.vision-values__title {
+  line-height: 1.3;
+}
+
+.vision-values__description {
+  line-height: 1.55;
+}
+
+.vision-values__row:hover {
+  border-color: #bfdbfe;
+  background: rgba(239, 246, 255, .82);
+}
+
+.vision-values__row:hover .vision-values__icon {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.vision-values__row:hover .vision-values__title,
+.vision-values__row:hover .vision-values__description {
+  color: #0f172a;
+}
+
+.vision-mission__connector {
+  position: absolute;
+  z-index: 3;
+  top: 38%;
+  left: 50%;
+  width: 112px;
+  height: 112px;
+  overflow: visible;
+  color: rgba(59, 130, 246, .5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.vision-mission__connector path {
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
+  stroke-linecap: round;
+}
+
+.vision-mission__connector-start {
+  fill: #3b82f6;
+}
+
+.vision-mission__connector-end {
+  fill: #2563eb;
+}
+
+[data-theme="dark"] .sip .vision-mission-section {
+  background: #060b1a;
+}
+
+[data-theme="dark"] .sip .vision-mission__glow--top {
+  background: rgba(59, 130, 246, .15);
+}
+
+[data-theme="dark"] .sip .vision-mission__glow--bottom {
+  background: rgba(14, 165, 233, .13);
+}
+
+[data-theme="dark"] .sip .vision-mission__dots {
+  color: rgba(96, 165, 250, .17);
+}
+
+[data-theme="dark"] .sip .vision-card {
+  border-color: rgba(59, 130, 246, .38);
+  background: linear-gradient(135deg, #061e3e 0%, #0a2952 52%, #0e3a73 100%);
+  box-shadow: 0 24px 60px rgba(2, 6, 23, .42), 0 0 0 1px rgba(96, 165, 250, .1);
+}
+
+[data-theme="dark"] .sip .vision-card__glow {
+  background: rgba(59, 130, 246, .2);
+}
+
+[data-theme="dark"] .sip .vision-card__quote {
+  color: rgba(147, 197, 253, .36);
+}
+
+[data-theme="dark"] .sip .vision-card__corner {
+  background: linear-gradient(315deg, rgba(56, 189, 248, .16), transparent 72%);
+}
+
+[data-theme="dark"] .sip .vision-card .sip-pill {
+  border-color: rgba(255, 255, 255, .15);
+  background: rgba(255, 255, 255, .1);
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .sip .vision-card h2,
+[data-theme="dark"] .sip .vision-card blockquote {
+  color: #fff;
+}
+
+[data-theme="dark"] .sip .vision-card__rule {
+  background: rgba(255, 255, 255, .15);
+}
+
+[data-theme="dark"] .sip .mission-card {
+  border-color: rgba(59, 130, 246, .42);
+  background: #071d3b;
+  box-shadow: 0 24px 60px rgba(2, 6, 23, .42), 0 0 0 1px rgba(96, 165, 250, .08);
+}
+
+[data-theme="dark"] .sip .mission-card__orb {
+  background: rgba(59, 130, 246, .1);
+}
+
+[data-theme="dark"] .sip .mission-card .sip-pill {
+  border-color: rgba(59, 130, 246, .4);
+  background: rgba(23, 37, 84, .78);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .sip .mission-card h2 {
+  color: #fff;
+}
+
+[data-theme="dark"] .sip .mission-list__item:hover {
+  border-color: rgba(96, 165, 250, .4);
+  background: rgba(30, 64, 175, .3);
+}
+
+[data-theme="dark"] .sip .mission-list__number {
+  background: rgba(30, 64, 175, .55);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .sip .mission-list__item:hover .mission-list__number {
+  background: #2563eb;
+  color: #fff;
+}
+
+[data-theme="dark"] .sip .mission-list__item p {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .sip .mission-list__item:hover p {
+  color: #fff;
+}
+
+[data-theme="dark"] .sip .vision-values__row:hover {
+  border-color: rgba(96, 165, 250, .4);
+  background: rgba(30, 64, 175, .3);
+}
+
+[data-theme="dark"] .sip .vision-values__row:hover .vision-values__icon {
+  background: rgba(30, 64, 175, .72);
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .sip .vision-values__row:hover .vision-values__title,
+[data-theme="dark"] .sip .vision-values__row:hover .vision-values__description {
+  color: #fff;
+}
+
+[data-theme="dark"] .sip .vision-mission__connector {
+  color: rgba(125, 211, 252, .42);
+}
+
+[data-theme="dark"] .sip .vision-mission__connector-start {
+  fill: #38bdf8;
+}
+
+[data-theme="dark"] .sip .vision-mission__connector-end {
+  fill: #60a5fa;
+}
+
+@media (max-width: 1023px) {
+  .vision-mission__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vision-card,
+  .mission-card {
+    grid-column: 1;
+  }
+
+  .vision-mission__connector {
+    display: none;
+  }
+
+  .vision-card {
+    min-height: 0;
+    padding: clamp(22px, 3.5vw, 30px);
+  }
+
+  .mission-card {
+    margin-top: 0;
+    padding: clamp(22px, 3.5vw, 30px);
+  }
+}
+
+@media (max-width: 700px) {
+  .vision-mission__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .vision-card,
+  .mission-card {
+    grid-column: 1;
+    border-radius: 22px;
+    padding: clamp(20px, 5vw, 28px);
+  }
+
+  .mission-card {
+    margin-top: 0;
+  }
+
+  .vision-card blockquote {
+    font-size: clamp(19px, 5vw, 24px);
+  }
+
+  .vision-mission__dots--top {
+    right: -50px;
+  }
+
+  .vision-mission__dots--bottom {
+    left: -70px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vision-mission-section,
+  .vision-card,
+  .vision-card::before,
+  .mission-card,
+  .mission-list__item,
+  .mission-list__number,
+  .mission-list__item p {
+    transition: none !important;
+  }
+}

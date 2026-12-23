@@ -1,0 +1,187 @@
+/* Styles khusus halaman Tentang Kami. */
+.about-page {
+  --about-hero-bg: radial-gradient(ellipse at 18% 0%, #eff6ff 0, transparent 58%), #f8fbff;
+  --about-who-bg: radial-gradient(ellipse at 8% 15%, rgba(219, 234, 254, .82), transparent 52%), linear-gradient(120deg, #f8fbff, #eff6ff 55%, #f8fafc);
+  --about-org-bg: radial-gradient(ellipse at 90% 10%, rgba(219, 234, 254, .72), transparent 54%), linear-gradient(120deg, #f8fafc, #eff6ff 58%, #f8fbff);
+  --about-image-fade: rgba(248, 251, 255, .98);
+  position: relative;
+  isolation: isolate;
+}
+
+/* Pada About, foto hero membutuhkan pemisah halus dari navbar sejak halaman dibuka.
+   Saat scroll, .is-solid dari PublicLayout tetap menangani perilaku standar. */
+.sip:has(.about-page) .sip-nav:not(.is-solid) {
+  background: var(--nav);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+  border-color: var(--line);
+  box-shadow: 0 4px 24px rgba(15, 23, 42, .06);
+}
+
+.sip .about-page .about-hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid #000 !important;
+  background: var(--about-hero-bg);
+}
+
+.about-hero__inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+  align-items: center;
+  width: min(1240px, 100%);
+  min-height: 0;
+  margin-inline: auto;
+  padding: 120px clamp(16px, 4vw, 32px) 56px;
+}
+
+@media (min-width: 1024px) {
+  .sip .about-page .about-hero__inner {
+    padding-top: 150px;
+    padding-bottom: 72px;
+  }
+}
+
+.about-hero__copy {
+  position: relative;
+  z-index: 2;
+  max-width: 600px;
+}
+
+.about-hero__visual {
+  position: absolute;
+  z-index: 0;
+  inset: 0 calc((min(1240px, 100vw) - 100vw) / 2) 0 55%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.about-hero__visual::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, var(--about-image-fade) 0%, rgba(248, 251, 255, .76) 14%, transparent 48%),
+    linear-gradient(0deg, rgba(11, 31, 68, .15), transparent 55%);
+}
+
+.about-hero__visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.about-who {
+  background: var(--about-who-bg);
+}
+
+.about-focus {
+  background: #fff;
+}
+
+.about-org {
+  background: var(--about-org-bg);
+}
+
+.sip .about-page .about-org__card {
+  border-color: #0b1f44;
+  background-color: #fff;
+  color: #0b1f44;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+
+.sip .about-page .about-org__role {
+  color: #64748b;
+}
+
+.sip .about-page .about-org__level {
+  color: var(--title);
+}
+
+.sip .about-page .about-org__card:hover {
+  transform: translateY(-3px);
+  border-color: #3b82f6;
+  box-shadow: var(--lift);
+}
+
+[data-theme="dark"] .sip .about-page {
+  --about-hero-bg: radial-gradient(ellipse at 12% 0%, rgba(37, 99, 235, .2), transparent 58%), #060b1a;
+  --about-who-bg: radial-gradient(ellipse at 8% 15%, rgba(30, 64, 175, .2), transparent 52%), linear-gradient(120deg, #08102a, #0b1733 55%, #08102a);
+  --about-org-bg: radial-gradient(ellipse at 90% 10%, rgba(30, 64, 175, .18), transparent 54%), linear-gradient(120deg, #08102a, #0b1733 58%, #08102a);
+  --about-image-fade: rgba(6, 11, 26, .98);
+}
+
+[data-theme="dark"] .sip .about-page .about-focus {
+  background: #060b1a;
+}
+
+[data-theme="dark"] .sip .about-page .about-org__card {
+  border-color: #3b82f6;
+  background-color: #0b1f44;
+  color: #fff;
+}
+
+[data-theme="dark"] .sip .about-page .about-org__role {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .sip .about-page .about-org__card:hover {
+  border-color: #60a5fa;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sip .about-page .about-org__card,
+  .sip .about-page .about-org__card:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+[data-theme="dark"] .sip .about-page .about-hero__visual::after {
+  background: linear-gradient(90deg, var(--about-image-fade) 0%, rgba(6, 11, 26, .72) 14%, transparent 52%),
+    linear-gradient(0deg, rgba(6, 11, 26, .28), rgba(6, 11, 26, .08));
+}
+
+@media (max-width: 760px) {
+  .sip .about-page .about-hero__inner {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 120px;
+    padding-bottom: 56px;
+  }
+
+  .sip .about-page .about-hero__copy {
+    max-width: 600px;
+  }
+
+  .sip .about-page .about-hero__visual {
+    inset: 0 calc((min(1240px, 100vw) - 100vw) / 2) 0 60%;
+  }
+
+  .sip .about-page .about-hero__visual::after {
+    background: linear-gradient(90deg, var(--about-image-fade) 0%, rgba(248, 251, 255, .9) 22%, transparent 100%),
+      linear-gradient(0deg, rgba(11, 31, 68, .16), transparent 50%);
+  }
+
+  [data-theme="dark"] .sip .about-page .about-hero__visual::after {
+    background: linear-gradient(90deg, var(--about-image-fade) 0%, rgba(6, 11, 26, .9) 24%, transparent 100%),
+      linear-gradient(0deg, rgba(6, 11, 26, .28), rgba(6, 11, 26, .05));
+  }
+}
+
+@media (max-width: 520px) {
+  .sip .about-page .about-hero__inner {
+    padding-top: 120px;
+    padding-bottom: 56px;
+  }
+
+  .sip .about-page .about-hero__visual::after {
+    background: linear-gradient(90deg, var(--about-image-fade) 0%, rgba(248, 251, 255, .94) 18%, transparent 100%),
+      linear-gradient(0deg, rgba(11, 31, 68, .12), transparent 55%);
+  }
+
+  [data-theme="dark"] .sip .about-page .about-hero__visual::after {
+    background: linear-gradient(90deg, var(--about-image-fade) 0%, rgba(6, 11, 26, .94) 20%, transparent 100%),
+      linear-gradient(0deg, rgba(6, 11, 26, .22), rgba(6, 11, 26, .04));
+  }
+}

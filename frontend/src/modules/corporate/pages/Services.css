@@ -1,0 +1,224 @@
+/* Styles khusus halaman Layanan. */
+.services-catalog__grid {
+  column-gap: clamp(16px, 2vw, 22px);
+  row-gap: 16px;
+}
+
+.services-catalog__card {
+  row-gap: 10px;
+}
+
+.services-catalog__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+}
+
+.services-catalog__icon .sip-ic {
+  width: 21px;
+  height: 21px;
+}
+
+.services-catalog__title {
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.services-catalog__subtitle,
+.services-catalog__description,
+.services-catalog__card li {
+  line-height: 1.55;
+}
+
+.services-catalog__subtitle,
+.services-catalog__description {
+  margin: 0;
+}
+
+.services-catalog__link {
+  margin-top: 0;
+  font-size: 14px;
+}
+
+.services-process {
+  overflow: hidden;
+  background-color: #f3f8ff;
+  background-image:
+    radial-gradient(ellipse at 50% 48%, rgba(255, 255, 255, .9), transparent 58%),
+    linear-gradient(rgba(59, 130, 246, .055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, .055) 1px, transparent 1px),
+    linear-gradient(180deg, #f8fbff, #edf5ff);
+  background-size: auto, 40px 40px, 40px 40px, auto;
+  transition: background-color .3s ease, color .3s ease;
+}
+
+.services-process__steps {
+  position: relative;
+  row-gap: 36px;
+}
+
+.services-process__step {
+  position: relative;
+  z-index: 1;
+}
+
+.services-process__steps::before {
+  position: absolute;
+  top: 28px;
+  right: 12.5%;
+  left: 12.5%;
+  border-top: 1.5px dashed rgba(59, 130, 246, .36);
+  content: "";
+}
+
+.services-process__icon-wrap {
+  z-index: 1;
+  border-color: rgba(147, 197, 253, .8);
+  transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease, color .3s ease;
+}
+
+.services-process__icon-wrap .sip-ic {
+  width: 23px;
+  height: 23px;
+}
+
+.services-process__step:hover .services-process__icon-wrap {
+  transform: scale(1.06);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, .1), 0 8px 20px rgba(37, 99, 235, .12);
+  color: #2563eb;
+}
+
+.services-process__number {
+  background: #2563eb;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, .22);
+}
+
+.services-process__title {
+  font-size: 16px;
+}
+
+.services-process__step p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.services-sectors {
+  background: #fff;
+}
+
+.services-sectors__heading {
+  max-width: 720px;
+}
+
+.services-sectors__card {
+  min-height: 76px;
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .025);
+  transition: background-color .28s ease, border-color .28s ease, box-shadow .28s ease, transform .28s ease;
+}
+
+.services-sectors__card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(59, 130, 246, .55);
+  background: #eff6ff;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, .08);
+}
+
+.services-sectors__icon {
+  flex: none;
+  background: #e7f0ff;
+  color: #2563eb;
+}
+
+.services-sectors__icon .sip-ic {
+  width: 19px;
+  height: 19px;
+}
+
+.services-sectors__title {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .sip .services-process {
+  background-color: #08102a;
+  background-image:
+    radial-gradient(ellipse at 50% 48%, rgba(30, 64, 175, .18), transparent 58%),
+    linear-gradient(rgba(96, 165, 250, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96, 165, 250, .045) 1px, transparent 1px),
+    linear-gradient(180deg, #0a1430, #060b1a);
+}
+
+[data-theme="dark"] .sip .services-process__steps::before {
+  border-color: rgba(96, 165, 250, .32);
+}
+
+[data-theme="dark"] .sip .services-process__icon-wrap {
+  border-color: rgba(96, 165, 250, .4);
+  background: #0f1a33;
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .sip .services-process__step:hover .services-process__icon-wrap {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, .14), 0 8px 20px rgba(2, 6, 23, .3);
+  color: #bfdbfe;
+}
+
+[data-theme="dark"] .sip .services-process__number {
+  background: #2563eb;
+  color: #fff;
+}
+
+[data-theme="dark"] .sip .services-sectors {
+  background: #060b1a;
+}
+
+[data-theme="dark"] .sip .services-sectors__card {
+  border-color: #1d2b4f;
+  background: #0f1a33;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .025) inset;
+}
+
+[data-theme="dark"] .sip .services-sectors__card:hover {
+  border-color: rgba(96, 165, 250, .58);
+  background: #14264a;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, .25);
+}
+
+[data-theme="dark"] .sip .services-sectors__icon {
+  background: rgba(37, 99, 235, .2);
+  color: #93c5fd;
+}
+
+@media (max-width: 1023px) {
+  .services-process__steps::before {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .services-sectors__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .services-sectors__card {
+    min-height: 68px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .services-process,
+  .services-process__icon-wrap,
+  .services-sectors__card {
+    transition: none !important;
+  }
+
+  .services-process__step:hover .services-process__icon-wrap,
+  .services-sectors__card:hover {
+    transform: none;
+  }
+}

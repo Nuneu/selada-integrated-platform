@@ -1,7 +1,10 @@
 import logoSip from '@/assets/logo-sip.png';
+import heroPhoto from '@/assets/bg-header-tentang-kami-sip.png';
 import Icon from '@/app/components/Icon.jsx';
 import { COMPANY, FOCUS, ORG } from '../content.js';
-import { CtaBand, PageHeader, Pill, SectionHeading } from '../components.jsx';
+import { Link } from 'react-router-dom';
+import { CtaBand, Pill, SectionHeading } from '../components.jsx';
+import './About.css';
 
 export default function About() {
   const facts = [
@@ -11,10 +14,26 @@ export default function About() {
 
   return (
     <>
-      <PageHeader title="Tentang Kami"
-        text="Perusahaan teknologi Indonesia yang memberdayakan bisnis dan masyarakat melalui solusi digital yang inovatif, terukur, dan berkelanjutan." />
+      <div className="about-page">
+        <header className="about-hero sip-head sip-blueprint">
+          <div className="about-hero__inner">
+            <div className="about-hero__copy">
+              <nav className="sip-rv mb-[18px] flex items-center gap-2 text-sm text-muted" aria-label="Breadcrumb">
+                <Link to="/" className="hover:text-sip-blue">Beranda</Link><span>/</span>
+                <b className="font-medium text-title" aria-current="page">Tentang Kami</b>
+              </nav>
+              <h1 className="sip-rv text-[clamp(36px,5vw,60px)] leading-[1.05] tracking-[-.03em]" style={{ '--i': 1 }}>Tentang Kami</h1>
+              <p className="sip-rv mt-4 max-w-[600px] text-[17px]" style={{ '--i': 2 }}>
+                Perusahaan teknologi Indonesia yang memberdayakan bisnis dan masyarakat melalui solusi digital yang inovatif, terukur, dan berkelanjutan.
+              </p>
+            </div>
+            <div className="about-hero__visual" aria-hidden="true">
+              <img src={heroPhoto} alt="" fetchPriority="high" />
+            </div>
+          </div>
+        </header>
 
-      <section className="sip-sec">
+      <section className="sip-sec about-who">
         <div className="sip-wrap grid items-start gap-[clamp(28px,5vw,72px)] lg:grid-cols-[1.25fr_1fr]">
           <div className="sip-rv grid gap-[18px] text-[16.5px]">
             <Pill>Siapa kami</Pill>
@@ -44,7 +63,7 @@ export default function About() {
         </div>
       </section>
 
-      <section className="sip-sec bg-soft">
+      <section className="sip-sec about-focus">
         <div className="sip-wrap">
           <SectionHeading className="sip-rv mb-10" eyebrow="Fokus kami" title="Tiga hal yang kami kerjakan setiap hari" />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -59,7 +78,7 @@ export default function About() {
         </div>
       </section>
 
-      <section className="sip-sec">
+      <section className="sip-sec about-org">
         <div className="sip-wrap">
           <SectionHeading className="sip-rv" eyebrow="Struktur organisasi" title="Tim di balik SIP"
             text="Setiap jabatan memiliki tanggung jawab sendiri dan saling berkoordinasi." />
@@ -67,14 +86,12 @@ export default function About() {
             {ORG.map((tier, i) => (
               <div key={tier.level} style={{ '--i': i }}
                 className="sip-rv grid items-center gap-2.5 border-b border-dashed border-line pb-7 last:border-b-0 last:pb-0 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-                <span className="text-sm font-medium text-muted">{tier.level}</span>
+                <span className="about-org__level text-sm font-medium">{tier.level}</span>
                 <div className="flex flex-wrap gap-3">
                   {tier.nodes.map(([name, role]) => (
-                    <div key={name} className={`rounded-xl border px-[18px] py-3 text-[15px] font-semibold leading-snug shadow-card ${i === 0
-                      ? 'border-sip-navy bg-sip-navy text-white dark:border-sip-blue dark:bg-sip-blue-700'
-                      : 'border-line bg-surface text-title'}`}>
+                    <div key={name} className="about-org__card rounded-xl border px-[18px] py-3 text-[15px] font-semibold leading-snug shadow-card">
                       {name}
-                      <small className={`block text-[13px] font-normal ${i === 0 ? 'text-sip-yellow' : 'text-muted'}`}>{role}</small>
+                      <small className="about-org__role block text-[13px] font-normal">{role}</small>
                     </div>
                   ))}
                 </div>
@@ -83,6 +100,8 @@ export default function About() {
           </div>
         </div>
       </section>
+
+      </div>
 
       <CtaBand />
     </>
