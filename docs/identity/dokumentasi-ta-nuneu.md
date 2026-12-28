@@ -321,7 +321,7 @@ Isi kolom Hasil saat pengujian di browser.
 
 | No | Skenario | Langkah | Hasil yang diharapkan | Hasil |
 |---|---|---|---|---|
-| U-01 | Daftar akun | Isi form /register dengan data valid | Akun dibuat; masuk ke /app atau diminta konfirmasi email | |
+| U-01 | Daftar akun | Isi form /register dengan data valid | Akun dibuat; masuk ke /app atau diminta konfirmasi email | Berhasil |
 | U-02 | Daftar dengan sandi tidak sama | Isi konfirmasi berbeda | Pesan "Konfirmasi kata sandi tidak sama." | Berhasil |
 | U-03 | Daftar email terpakai | Pakai email yang sudah ada | Pesan galat, akun tidak dibuat | Berhasil |
 | U-04 | Login benar | Email + sandi valid | Masuk ke /app | Berhasil |
