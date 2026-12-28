@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { supabase } from '@/app/lib/supabase.js';
-import { pesanError, WAJIB } from '../auth.jsx';
+import { pesanError, useAuth, WAJIB } from '../auth.jsx';
 import AuthShell, { Field, Notice } from '../AuthShell.jsx';
 
 // Pendaftaran akun baru. Role awal selalu "customer" (diatur trigger handle_new_user di database);
 // role lain diberikan admin lewat halaman Pengguna.
 export default function Register() {
+  const { session, profile } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  if (session && profile?.is_active) return <Navigate to="/app" replace />;
 
   const onSubmit = async (e) => {
     e.preventDefault();
