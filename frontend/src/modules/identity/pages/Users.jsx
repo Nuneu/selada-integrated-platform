@@ -63,8 +63,8 @@ export default function Users() {
           </div>
           <div className="field">
             <label htmlFor="nu-pass">Kata sandi awal *</label>
-            <input id="nu-pass" name="password" type="password" className="input" required minLength={6}
-              placeholder="Min. 6 karakter" autoComplete="new-password" />
+            <input id="nu-pass" name="password" type="password" className="input" required minLength={8}
+              placeholder="Min. 8 karakter" autoComplete="new-password" />
           </div>
           <div className="field">
             <label htmlFor="nu-role">Role *</label>

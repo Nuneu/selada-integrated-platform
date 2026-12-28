@@ -45,8 +45,8 @@ export default function Register() {
           <Field id="r-name" label="Nama lengkap" name="full_name" {...WAJIB} maxLength={150} autoComplete="name" />
           <Field id="r-email" label="Email" name="email" type="email" placeholder="nama@perusahaan.com" required autoComplete="email" />
           <div className="grid gap-[18px] sm:grid-cols-2">
-            <Field id="r-pass" label="Kata sandi" name="password" type="password" placeholder="Min. 6 karakter" required minLength={6} autoComplete="new-password" />
-            <Field id="r-pass2" label="Ulangi kata sandi" name="password2" type="password" required minLength={6} autoComplete="new-password" />
+            <Field id="r-pass" label="Kata sandi" name="password" type="password" placeholder="Min. 8 karakter" required minLength={8} autoComplete="new-password" />
+            <Field id="r-pass2" label="Ulangi kata sandi" name="password2" type="password" required minLength={8} autoComplete="new-password" />
           </div>
           <button className="sip-btn sip-btn-primary w-full" type="submit" disabled={busy}>
             {busy ? 'Memproses…' : 'Daftar'}

@@ -61,11 +61,11 @@ export default function Profile() {
           <h3 style={{ marginBottom: 12 }}>Ganti Kata Sandi</h3>
           <div className="field">
             <label htmlFor="p-pass">Kata sandi baru</label>
-            <input id="p-pass" name="password" type="password" className="input" required minLength={6} autoComplete="new-password" />
+            <input id="p-pass" name="password" type="password" className="input" required minLength={8} autoComplete="new-password" />
           </div>
           <div className="field">
             <label htmlFor="p-pass2">Ulangi kata sandi</label>
-            <input id="p-pass2" name="password2" type="password" className="input" required minLength={6} autoComplete="new-password" />
+            <input id="p-pass2" name="password2" type="password" className="input" required minLength={8} autoComplete="new-password" />
           </div>
           <button className="btn btn-primary" type="submit" disabled={busy}>Ganti</button>
         </form>
