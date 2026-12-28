@@ -297,7 +297,7 @@ const submit = lock(async (e) => { /* kirim data */ });
 ## 7. Pengujian Sistem
 
 ### 7.1 Pengujian Database (sudah dijalankan)
-Diuji langsung di database Supabase dalam satu transaksi yang dibatalkan (data uji tidak tersimpan), dengan mensimulasikan token JWT customer dan admin.
+Diuji langsung di database Supabase. Skenario yang mengubah data dijalankan dalam transaksi yang dibatalkan (rollback), kecuali D-13 dan D-14 yang role dan status datanya dikembalikan manual ke nilai semula. Token JWT customer, partner, dan admin disimulasikan.
 
 | No | Skenario | Hasil yang diharapkan | Hasil |
 |---|---|---|---|
