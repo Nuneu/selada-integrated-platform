@@ -58,7 +58,7 @@ export default function Reports() {
       <PageHeader
         title="Laporan"
         subtitle="Ringkasan proyek dan penjualan."
-        action={<button className="btn" onClick={exportCsv} disabled={!data}>Ekspor CSV</button>}
+        action={<button className="btn" onClick={exportCsv} disabled={!data || loading}>Ekspor CSV</button>}
       />
       {msg && <div className={`${msg[0]}-box`} role="status">{msg[1]}</div>}
       <div className="card row" style={{ gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
