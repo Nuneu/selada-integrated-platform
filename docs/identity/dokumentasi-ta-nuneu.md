@@ -67,10 +67,10 @@ Selain pengguna internal (admin dan karyawan) dan pelanggan, PT Selada Indonesia
 | F-03 | Menolak login untuk akun nonaktif | Sistem |
 | F-04 | Keluar (logout) dengan konfirmasi | Semua pengguna login |
 | F-05 | Halaman dashboard hanya bisa dibuka setelah login | Sistem |
-| F-06 | Melihat, mencari, mengubah role (dengan konfirmasi), dan mengaktif/nonaktifkan pengguna | Admin |
-| F-07 | Menambah, mengubah, mengaktif/nonaktifkan data mitra | Admin |
+| F-06 | Melihat, mencari, mengubah role, dan mengaktif/nonaktifkan pengguna (ubah role dan nonaktifkan dengan konfirmasi) | Admin |
+| F-07 | Menambah, mengubah, mengaktif/nonaktifkan data mitra (nonaktifkan dengan konfirmasi) | Admin |
 | F-08 | Mengajukan kemitraan dan melihat status pengajuan | Customer |
-| F-09 | Menyetujui/menolak pengajuan; bila disetujui role berubah menjadi partner dan data mitra dibuat | Admin |
+| F-09 | Menyetujui/menolak pengajuan dengan konfirmasi; bila disetujui role berubah menjadi partner dan data mitra dibuat | Admin |
 | F-10 | Melihat data perusahaan mitra miliknya | Partner |
 | F-11 | Mengubah nama dan telepon; mengganti kata sandi dengan memasukkan kata sandi lama | Semua pengguna login |
 | F-12 | Menu dan pintasan dashboard tampil sesuai role | Sistem |
@@ -189,7 +189,7 @@ Penegakan dilakukan di dua lapis:
 
 **Pengajuan Kemitraan**
 1. Customer mengisi form di halaman Kemitraan → baris `partner_applications` berstatus `pending`.
-2. Admin membuka halaman Mitra → Setujui / Tolak.
+2. Admin membuka halaman Mitra → Setujui / Tolak, lalu OK pada konfirmasi.
 3. Setujui: status `approved`, baris `partners` dibuat, role customer berubah menjadi `partner`. Tolak: status `rejected`.
 4. Pengguna melihat status di halaman Kemitraan. Bila pengiriman gagal, isian form tetap ada.
 
@@ -343,12 +343,12 @@ Isi kolom Hasil saat pengujian di browser.
 | U-08 | Customer buka /app/users | Ketik URL manual | "Kamu tidak punya akses ke halaman ini." | Berhasil |
 | U-09 | Menu sesuai role | Login sebagai tiap role | Menu Pengguna/Mitra hanya tampil untuk admin | Berhasil |
 | U-10 | Admin ubah role | Pilih role lain di tabel, lalu OK pada konfirmasi | Pesan sukses, role berubah | Berhasil |
-| U-11 | Admin nonaktifkan pengguna | Klik badge Aktif | Badge menjadi Nonaktif | Berhasil |
+| U-11 | Admin nonaktifkan pengguna | Klik badge Aktif, lalu OK pada konfirmasi | Badge menjadi Nonaktif | Berhasil |
 | U-12 | Admin tidak bisa ubah akun sendiri | Lihat baris akun admin | Pilihan role & status nonaktif (disabled) | Berhasil |
 | U-13 | Cari pengguna | Ketik nama/email | Tabel tersaring | Berhasil |
 | U-14 | Customer ajukan kemitraan | Isi form Kemitraan | Status Menunggu; form tidak tampil lagi | Berhasil |
-| U-15 | Admin setujui pengajuan | Klik Setujui | Mitra muncul di Daftar Mitra; role pemohon jadi Mitra | Berhasil |
-| U-16 | Admin tolak pengajuan | Klik Tolak | Status Ditolak di riwayat | Berhasil |
+| U-15 | Admin setujui pengajuan | Klik Setujui, lalu OK pada konfirmasi | Mitra muncul di Daftar Mitra; role pemohon jadi Mitra | Berhasil |
+| U-16 | Admin tolak pengajuan | Klik Tolak, lalu OK pada konfirmasi | Status Ditolak di riwayat | Berhasil |
 | U-17 | Admin tambah/ubah mitra | Form + Mitra Baru / Ubah | Data tersimpan di tabel | Berhasil |
 | U-18 | Ubah profil | Ganti nama/telepon | Pesan sukses, nama di topbar berubah | Berhasil |
 | U-19 | Ganti kata sandi | Isi sandi lama, lalu sandi baru 2x | Pesan sukses; login berikutnya pakai sandi baru | Berhasil |
@@ -365,12 +365,13 @@ Isi kolom Hasil saat pengujian di browser.
 | U-30 | Profil gagal dimuat | Buka /app saat server bermasalah, lalu klik Coba lagi setelah pulih | "Gagal memuat profil…", lalu dashboard tampil | Berhasil |
 | U-31 | Sandi baru sama dengan yang lama | Profil → isi sandi lama sebagai sandi baru | "Kata sandi baru harus berbeda dari yang lama." | Berhasil |
 | U-32 | Ganti pengguna setelah logout | Admin logout di /app/users, lalu customer login di browser yang sama | Customer masuk ke /app, bukan ke halaman terakhir admin | Berhasil |
-| U-33 | Nonaktifkan mitra mencabut akses | Mitra → Nonaktifkan pada mitra yang punya akun, lalu login sebagai mitra tersebut | Status Nonaktif; akun masuk sebagai Pelanggan; menu Proyek, Dokumen, Katalog Produk, Keranjang, dan Pesanan tidak muncul | Berhasil |
+| U-33 | Nonaktifkan mitra mencabut akses | Mitra → Nonaktifkan pada mitra yang punya akun, OK pada konfirmasi, lalu login sebagai mitra tersebut | Status Nonaktif; akun masuk sebagai Pelanggan; menu Proyek, Dokumen, Katalog Produk, Keranjang, dan Pesanan tidak muncul | Berhasil |
 | U-34 | Batal mengubah role | Pilih role lain di tabel, lalu Batal pada konfirmasi | Role tidak berubah | Berhasil |
 | U-35 | Ganti sandi dengan sandi lama yang salah | Isi sandi lama yang salah di Profil | "Kata sandi lama salah."; sandi tidak berubah | Berhasil |
 | U-36 | Admin mereset sandi pengguna | Pengguna → Reset Sandi, isi sandi baru, lalu login sebagai pengguna tersebut | Sandi lama ditolak, sandi baru diterima | Berhasil |
+| U-37 | Batal menonaktifkan, menyetujui, atau menolak | Klik badge Aktif di Pengguna, atau Nonaktifkan, Setujui, atau Tolak di Mitra, lalu Batal pada konfirmasi | Tidak ada data yang dikirim ke server; status tidak berubah | Berhasil |
 
-U-25 s.d. U-36 dijalankan otomatis di Google Chrome dengan server Supabase tiruan di komputer lokal, agar data uji tidak masuk ke database tim. Aturan di sisi database diuji terpisah pada 7.1.
+U-25 s.d. U-37 dijalankan otomatis di Google Chrome dengan server Supabase tiruan di komputer lokal, agar data uji tidak masuk ke database tim. Aturan di sisi database diuji terpisah pada 7.1.
 
 ## 8. Hasil dan Evaluasi Pengembangan
 
