@@ -1,5 +1,5 @@
 // Modul User & Partner — pemilik: Nuneu
-// Edge Function: admin membuat akun baru beserta role-nya.
+// Edge Function: admin membuat akun baru beserta role-nya, atau mereset sandi akun yang sudah ada (body berisi id).
 // Service role key hanya ada di server Supabase (env otomatis), tidak pernah dikirim ke frontend.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -25,7 +25,15 @@ Deno.serve(async (req) => {
   if (me?.role !== 'admin' || !me.is_active) return json({ error: 'Hanya admin yang boleh membuat akun.' }, 403);
 
   // Format email & panjang sandi divalidasi oleh Supabase Auth.
-  const { full_name, email, password, role } = await req.json().catch(() => ({}));
+  const { id, full_name, email, password, role } = await req.json().catch(() => ({}));
+
+  // Reset sandi. Supabase Auth ikut mengeluarkan akun itu dari semua sesi.
+  if (id) {
+    if (id === user.id) return json({ error: 'Ganti sandi akun sendiri lewat halaman Profil.' }, 400);
+    const { error } = await admin.auth.admin.updateUserById(String(id), { password: String(password ?? '') });
+    return error ? json({ error: error.message }, 400) : json({ id });
+  }
+
   if (!String(full_name ?? '').trim()) return json({ error: 'Nama wajib diisi.' }, 400);
   if (!ROLES.includes(role)) return json({ error: 'Role tidak valid.' }, 400);
 
