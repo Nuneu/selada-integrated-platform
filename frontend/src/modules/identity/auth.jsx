@@ -20,9 +20,10 @@ const ERROR_ID = {
   'A user with this email address has already been registered': 'Email sudah terdaftar.',
   'email rate limit exceeded': 'Terlalu banyak pendaftaran. Coba lagi nanti.',
   'New password should be different from the old password.': 'Kata sandi baru harus berbeda dari yang lama.',
+  current_password_invalid: 'Kata sandi lama salah.', // kode galat: pesannya sama dengan galat sandi lama kosong
   'duplicate key value violates unique constraint "partner_applications_one_pending"': 'Masih ada pengajuan yang menunggu ditinjau.',
 };
-export const pesanError = (e) => ERROR_ID[e?.message] ?? e?.message ?? 'Terjadi kesalahan.';
+export const pesanError = (e) => ERROR_ID[e?.code] ?? ERROR_ID[e?.message] ?? e?.message ?? 'Terjadi kesalahan.';
 
 // Props input teks wajib: `required` saja masih meloloskan isian yang hanya berisi spasi.
 export const WAJIB = { required: true, pattern: '.*\\S.*', title: 'Tidak boleh hanya berisi spasi' };

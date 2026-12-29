@@ -26,7 +26,8 @@ export default function Profile() {
     const form = e.currentTarget;
     const f = new FormData(form);
     if (f.get('password') !== f.get('password2')) return setMsg(['error', 'Konfirmasi kata sandi tidak sama.']);
-    const { error } = await supabase.auth.updateUser({ password: f.get('password') });
+    // current_password baru diperiksa server bila "Require current password" menyala di Supabase Auth.
+    const { error } = await supabase.auth.updateUser({ password: f.get('password'), current_password: f.get('old') });
     setMsg(error ? ['error', pesanError(error)] : ['success', 'Kata sandi diganti.']);
     if (!error) form.reset();
   });
@@ -59,6 +60,10 @@ export default function Profile() {
 
         <form className="card" onSubmit={savePassword}>
           <h3 style={{ marginBottom: 12 }}>Ganti Kata Sandi</h3>
+          <div className="field">
+            <label htmlFor="p-old">Kata sandi lama</label>
+            <input id="p-old" name="old" type="password" className="input" required autoComplete="current-password" />
+          </div>
           <div className="field">
             <label htmlFor="p-pass">Kata sandi baru</label>
             <input id="p-pass" name="password" type="password" className="input" required minLength={8} autoComplete="new-password" />
