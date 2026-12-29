@@ -26,7 +26,7 @@ export default function Partners() {
       .order('created_at', { ascending: false })),
   );
   const partners = useApi(() =>
-    must(supabase.from('partners').select('*, account:profiles!profile_id(email)').order('company_name')),
+    must(supabase.from('partners').select('*, account:profiles!profile_id(email, is_active)').order('company_name')),
   );
   const accounts = useApi(() => must(supabase.from('profiles').select('id, email').eq('role', 'partner').order('email')));
 
@@ -47,10 +47,15 @@ export default function Partners() {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget));
     for (const k in f) f[k] = f[k].trim() || null;
-    const { error } = editing.id
+    // Pilihan akun baru hanya berisi akun ber-role partner, yang sudah punya akses. Status mitranya ikut aktif.
+    if (f.profile_id && f.profile_id !== editing.profile_id) f.is_active = true;
+    let { error } = editing.id
       ? await supabase.from('partners').update({ ...f, updated_at: new Date().toISOString() }).eq('id', editing.id)
       : await supabase.from('partners').insert(f);
     if (!error) setEditing(null);
+    // Akses dibaca dari role akun, jadi akun yang dilepas dari mitra dikembalikan ke customer (role staf tidak disentuh).
+    if (!error && editing.profile_id && f.profile_id !== editing.profile_id)
+      ({ error } = await supabase.from('profiles').update({ role: 'customer' }).eq('id', editing.profile_id).eq('role', 'partner'));
     done(error, `Data mitra ${f.company_name} disimpan.`);
   });
 
@@ -144,7 +149,8 @@ export default function Partners() {
                   <td>{p.contact_person}</td>
                   <td>{p.contact_phone || '-'}<br /><small>{p.contact_email}</small></td>
                   <td>{p.account?.email || '-'}</td>
-                  <td><Badge map={{ true: ['Aktif', 'green'], false: ['Nonaktif', 'red'] }} value={String(p.is_active)} /></td>
+                  <td><Badge map={{ true: ['Aktif', 'green'], false: ['Nonaktif', 'red'] }} value={String(p.is_active)} />
+                    {p.account?.is_active === false && <><br /><small>Akun login nonaktif</small></>}</td>
                   <td className="row">
                     <button className="btn" onClick={() => setEditing(p)}>Ubah</button>
                     <button className="btn" disabled={busy} onClick={() => toggle(p)}>{p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>

@@ -196,6 +196,8 @@ Penegakan dilakukan di dua lapis:
 **Menghubungkan Akun Mitra ke Perusahaan**
 1. Dipakai bila akun menjadi partner tanpa lewat pengajuan (dibuat admin atau role-nya diubah admin). Sebelum dihubungkan, halaman Kemitraan akun itu menampilkan "Data perusahaan belum dihubungkan ke akun kamu."
 2. Admin membuka halaman Mitra → + Mitra Baru atau Ubah, lalu memilih akun pada Akun login. Pilihan hanya berisi akun partner yang belum terhubung ke perusahaan lain.
+3. Saat akun baru dihubungkan, status mitra ikut menjadi Aktif, karena akun partner itu sudah punya akses.
+4. Saat akun dilepas atau diganti, role akun lama kembali menjadi customer sehingga aksesnya ikut dicabut. Bila akun mitra dinonaktifkan, Daftar Mitra menampilkan "Akun login nonaktif".
 
 **Admin Membuat Akun**
 1. Admin membuka halaman Pengguna → + Pengguna Baru, mengisi nama, email, kata sandi awal, dan role.
@@ -370,8 +372,9 @@ Isi kolom Hasil saat pengujian di browser.
 | U-35 | Ganti sandi dengan sandi lama yang salah | Isi sandi lama yang salah di Profil | "Kata sandi lama salah."; sandi tidak berubah | Berhasil |
 | U-36 | Admin mereset sandi pengguna | Pengguna → Reset Sandi, isi sandi baru, lalu login sebagai pengguna tersebut | Sandi lama ditolak, sandi baru diterima | Berhasil |
 | U-37 | Batal menonaktifkan, menyetujui, atau menolak | Klik badge Aktif di Pengguna, atau Nonaktifkan, Setujui, atau Tolak di Mitra, lalu Batal pada konfirmasi | Tidak ada data yang dikirim ke server; status tidak berubah | Berhasil |
+| U-38 | Hubungkan akun partner ke mitra nonaktif | Mitra → Ubah pada mitra Nonaktif, pilih akun pada Akun login, Simpan, lalu klik Nonaktifkan | Setelah disimpan status menjadi Aktif; Nonaktifkan berhasil dan role akun menjadi Pelanggan | Berhasil |
 
-U-25 s.d. U-37 dijalankan otomatis di Google Chrome dengan server Supabase tiruan di komputer lokal, agar data uji tidak masuk ke database tim. Aturan di sisi database diuji terpisah pada 7.1.
+U-25 s.d. U-38 dijalankan otomatis di Google Chrome dengan server Supabase tiruan di komputer lokal, agar data uji tidak masuk ke database tim. Aturan di sisi database diuji terpisah pada 7.1.
 
 ## 8. Hasil dan Evaluasi Pengembangan
 
