@@ -73,7 +73,7 @@ export default function Users() {
           <div className="field">
             <label htmlFor="nu-pass">Kata sandi awal *</label>
             <input id="nu-pass" name="password" type="password" className="input" required minLength={8}
-              placeholder="Min. 8 karakter" autoComplete="new-password" />
+              placeholder="Min. 8, huruf besar, kecil, angka" autoComplete="new-password" />
           </div>
           <div className="field">
             <label htmlFor="nu-role">Role *</label>
@@ -93,7 +93,7 @@ export default function Users() {
           <div className="field">
             <label htmlFor="rp-pass">Kata sandi baru *</label>
             <input id="rp-pass" name="password" type="password" className="input" required minLength={8} autoFocus
-              placeholder="Min. 8 karakter" autoComplete="new-password" />
+              placeholder="Min. 8, huruf besar, kecil, angka" autoComplete="new-password" />
           </div>
           <div className="row">
             <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Memproses…' : 'Simpan Sandi'}</button>

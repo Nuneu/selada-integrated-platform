@@ -23,7 +23,10 @@ const ERROR_ID = {
   current_password_invalid: 'Kata sandi lama salah.', // kode galat: pesannya sama dengan galat sandi lama kosong
   'duplicate key value violates unique constraint "partner_applications_one_pending"': 'Masih ada pengajuan yang menunggu ditinjau.',
 };
-export const pesanError = (e) => ERROR_ID[e?.code] ?? ERROR_ID[e?.message] ?? e?.message ?? 'Terjadi kesalahan.';
+// Isi pesannya mengikuti aturan sandi di Supabase Auth, jadi dicocokkan dari awal kalimatnya.
+export const pesanError = (e) => (/^Password should (be at least|contain)/.test(e?.message)
+  ? 'Kata sandi minimal 8 karakter dan harus memuat huruf besar, huruf kecil, dan angka.' : null)
+  ?? ERROR_ID[e?.code] ?? ERROR_ID[e?.message] ?? e?.message ?? 'Terjadi kesalahan.';
 
 // Props input teks wajib: `required` saja masih meloloskan isian yang hanya berisi spasi.
 export const WAJIB = { required: true, pattern: '.*\\S.*', title: 'Tidak boleh hanya berisi spasi' };
