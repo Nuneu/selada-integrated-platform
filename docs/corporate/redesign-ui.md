@@ -200,7 +200,7 @@ Tabel `articles` belum punya kolom kategori, jadi filter kategori berita dari re
 
 ## 13. Hal yang belum dikerjakan
 
-- Nama Founder tidak ditulis di struktur organisasi karena ejaannya (Renaldi/Rinaldi) belum dikonfirmasi. Tambahkan di `ORG` setelah pasti.
+- Nama Founder tidak ditulis di struktur organisasi di versi ini. Ejaan yang benar: Deddy Renaldi (dikonfirmasi 28 Desember 2026).
 - Belum ada foto perusahaan. Semua sampul memakai SVG biru.
 - Testimoni sengaja tidak dibuat karena belum ada data asli.
 - Paginasi berita dan kategori artikel (perlu kolom baru di tabel `articles`).
