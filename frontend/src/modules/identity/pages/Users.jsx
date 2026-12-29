@@ -132,7 +132,10 @@ export default function Users() {
                       <button
                         className={`badge ${u.is_active ? 'green' : 'red'}`} disabled={self || busy}
                         title={self ? 'Akun sendiri' : 'Klik untuk mengubah'}
-                        onClick={() => save(u, { is_active: !u.is_active }, u.is_active ? 'dinonaktifkan' : 'diaktifkan')}
+                        onClick={() => {
+                          if (u.is_active && !window.confirm(`Nonaktifkan akun ${u.email}?`)) return;
+                          save(u, { is_active: !u.is_active }, u.is_active ? 'dinonaktifkan' : 'diaktifkan');
+                        }}
                       >
                         {u.is_active ? 'Aktif' : 'Nonaktif'}
                       </button>

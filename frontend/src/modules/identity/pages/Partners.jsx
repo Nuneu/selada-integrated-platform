@@ -38,6 +38,7 @@ export default function Partners() {
   };
 
   const review = lock(async (a, approve) => {
+    if (!window.confirm(`${approve ? 'Setujui' : 'Tolak'} pengajuan ${a.company_name}?`)) return;
     const { error } = await supabase.rpc('review_partner_application', { p_id: a.id, p_approve: approve });
     done(error, `Pengajuan ${a.company_name} ${approve ? 'disetujui' : 'ditolak'}.`);
   });
@@ -57,6 +58,7 @@ export default function Partners() {
   // dinonaktifkan dengan mengubah role partner -> customer (dan sebaliknya); trigger profiles_sync_partner
   // ikut mengubah partners.is_active. Mitra tanpa akun tidak bisa login, cukup datanya yang diubah.
   const toggle = lock(async (p) => {
+    if (p.is_active && !window.confirm(`Nonaktifkan mitra ${p.company_name}?`)) return;
     const [from, to] = p.is_active ? ['partner', 'customer'] : ['customer', 'partner'];
     let { data, error } = p.profile_id
       ? await supabase.from('profiles').update({ role: to }).eq('id', p.profile_id).eq('role', from).select('id')
