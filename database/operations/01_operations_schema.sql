@@ -396,11 +396,14 @@ create policy reports_staff_insert on public.reports for insert to authenticated
 -- Nama orang untuk tampilan proyek (anggota, klien, penulis progres).
 -- profiles hanya terbaca pemilik/admin, jadi staf & mitra memakai fungsi ini
 -- (hanya id, nama, role — tanpa email/telepon).
+-- Mitra hanya butuh nama staf (anggota & penulis progres) dan dirinya sendiri,
+-- jadi mitra tidak melihat pelanggan maupun mitra lain.
 create or replace function public.list_people()
 returns table (id uuid, full_name text, role public.user_role)
 language sql stable security definer set search_path = '' as $$
   select p.id, p.full_name, p.role from public.profiles p
    where public.get_my_role() in ('admin', 'karyawan', 'partner') and p.is_active
+     and (public.is_staff() or p.role in ('admin', 'karyawan') or p.id = auth.uid())
    order by p.full_name;
 $$;
 

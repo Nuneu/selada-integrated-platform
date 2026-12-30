@@ -134,7 +134,7 @@ Semua relasi ke pengguna memakai `uuid` yang merujuk `public.profiles(id)` milik
 | `products.stock` boleh NULL | NULL = layanan (stok tidak dikelola). |
 | `project_updates.visible_to_client` | Klien hanya melihat progres yang diizinkan. |
 | Trigger `apply_project_update` | Progres/status proyek selalu sama dengan entri progres terbaru. |
-| Fungsi `list_people()` | Tabel `profiles` hanya terbaca pemilik/admin; fungsi ini memberi nama (tanpa email/telepon) kepada staf & mitra. |
+| Fungsi `list_people()` | Tabel `profiles` hanya terbaca pemilik/admin; fungsi ini memberi nama (tanpa email/telepon) kepada staf & mitra. Mitra hanya mendapat nama staf dan dirinya sendiri, bukan pelanggan atau mitra lain. |
 
 ### 5.3 Matriks Hak Akses (RBAC)
 | Fitur / Data | Admin | Karyawan | Partner | Customer |
@@ -255,7 +255,7 @@ if (error) { await supabase.storage.from('documents').remove([path]); throw new 
 ## 7. Pengujian Sistem
 
 ### 7.1 Pengujian Database (sudah dijalankan)
-Diuji langsung di database Supabase dalam satu transaksi yang dibatalkan (data uji tidak tersimpan), dengan 4 akun uji (admin, karyawan, partner, customer) dan simulasi token JWT tiap role. Skenario D-01 sampai D-09 dan D-21 berhasil. Setelah aturan akses berubah (pelanggan tidak dapat memesan), skenario D-10 sampai D-20 diubah memakai akun partner dan perlu dijalankan ulang; skenario D-22 sampai D-24 ditambahkan.
+Diuji langsung di database Supabase dalam satu transaksi yang dibatalkan (data uji tidak tersimpan), dengan 4 akun uji (admin, karyawan, partner, customer) dan simulasi token JWT tiap role. Skenario D-01 sampai D-09 dan D-21 berhasil. Setelah aturan akses berubah (pelanggan tidak dapat memesan), skenario D-10 sampai D-20 diubah memakai akun partner dan perlu dijalankan ulang; skenario D-22 sampai D-24 ditambahkan. Skenario D-25 ditambahkan setelah perbaikan `list_people()` (temuan audit no. 1) dan sudah dijalankan.
 
 | No | Skenario | Hasil yang diharapkan | Hasil |
 |---|---|---|---|
@@ -283,6 +283,7 @@ Diuji langsung di database Supabase dalam satu transaksi yang dibatalkan (data u
 | D-22 | Customer melakukan checkout | Ditolak "Pelanggan tidak dapat memesan produk." |  |
 | D-23 | Customer membaca tabel `products` | Tidak ada data |  |
 | D-24 | Staf memanggil `report_summary` dengan zona waktu tidak didukung | Ditolak "Zona waktu tidak didukung." |  |
+| D-25 | Partner memanggil `list_people()` | Hanya nama admin, karyawan, dan dirinya sendiri; pelanggan dan mitra lain tidak tampil | Berhasil |
 
 Security advisor Supabase: tidak ada temuan level ERROR. Peringatan "SECURITY DEFINER dapat dipanggil pengguna login" untuk `checkout`, `set_order_status`, dan `list_people` disengaja; setiap fungsi memeriksa role/pemilik di dalamnya.
 

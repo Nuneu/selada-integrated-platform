@@ -38,7 +38,8 @@ export default function Documents() {
 
   const download = async (d) => {
     try {
-      window.open(await api.downloadUrl(d), '_blank', 'noopener');
+      // Bukan window.open: Safari memblokirnya sesudah await. Berkas tetap terunduh tanpa pindah halaman.
+      window.location.assign(await api.downloadUrl(d));
     } catch (err) {
       setMsg(['error', err.message]);
     }
