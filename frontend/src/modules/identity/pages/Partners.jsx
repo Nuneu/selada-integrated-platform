@@ -4,7 +4,7 @@ import { useApi } from '@/app/hooks/useApi.js';
 import { useBusy } from '@/app/hooks/useBusy.js';
 import { tanggal } from '@/app/lib/format.js';
 import { must, supabase } from '@/app/lib/supabase.js';
-import { WAJIB } from '../auth.jsx';
+import { ROLE, WAJIB } from '../auth.jsx';
 
 const APP_STATUS = { pending: ['Menunggu', 'yellow'], approved: ['Disetujui', 'green'], rejected: ['Ditolak', 'red'] };
 const FIELDS = [
@@ -26,7 +26,7 @@ export default function Partners() {
       .order('created_at', { ascending: false })),
   );
   const partners = useApi(() =>
-    must(supabase.from('partners').select('*, account:profiles!profile_id(email)').order('company_name')),
+    must(supabase.from('partners').select('*, account:profiles!profile_id(email, is_active)').order('company_name')),
   );
   const accounts = useApi(() => must(supabase.from('profiles').select('id, email').eq('role', 'partner').order('email')));
 
@@ -38,6 +38,7 @@ export default function Partners() {
   };
 
   const review = lock(async (a, approve) => {
+    if (!window.confirm(`${approve ? 'Setujui' : 'Tolak'} pengajuan ${a.company_name}?`)) return;
     const { error } = await supabase.rpc('review_partner_application', { p_id: a.id, p_approve: approve });
     done(error, `Pengajuan ${a.company_name} ${approve ? 'disetujui' : 'ditolak'}.`);
   });
@@ -46,16 +47,30 @@ export default function Partners() {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget));
     for (const k in f) f[k] = f[k].trim() || null;
-    const { error } = editing.id
+    // Pilihan akun baru hanya berisi akun ber-role partner, yang sudah punya akses. Status mitranya ikut aktif.
+    if (f.profile_id && f.profile_id !== editing.profile_id) f.is_active = true;
+    let { error } = editing.id
       ? await supabase.from('partners').update({ ...f, updated_at: new Date().toISOString() }).eq('id', editing.id)
       : await supabase.from('partners').insert(f);
     if (!error) setEditing(null);
+    // Akses dibaca dari role akun, jadi akun yang dilepas dari mitra dikembalikan ke customer (role staf tidak disentuh).
+    if (!error && editing.profile_id && f.profile_id !== editing.profile_id)
+      ({ error } = await supabase.from('profiles').update({ role: 'customer' }).eq('id', editing.profile_id).eq('role', 'partner'));
     done(error, `Data mitra ${f.company_name} disimpan.`);
   });
 
+  // Hak akses mengikuti role akun (get_my_role), bukan partners.is_active. Jadi mitra yang punya akun
+  // dinonaktifkan dengan mengubah role partner -> customer (dan sebaliknya); trigger profiles_sync_partner
+  // ikut mengubah partners.is_active. Mitra tanpa akun tidak bisa login, cukup datanya yang diubah.
   const toggle = lock(async (p) => {
-    const { error } = await supabase.from('partners')
-      .update({ is_active: !p.is_active, updated_at: new Date().toISOString() }).eq('id', p.id);
+    if (p.is_active && !window.confirm(`Nonaktifkan mitra ${p.company_name}?`)) return;
+    const [from, to] = p.is_active ? ['partner', 'customer'] : ['customer', 'partner'];
+    let { data, error } = p.profile_id
+      ? await supabase.from('profiles').update({ role: to }).eq('id', p.profile_id).eq('role', from).select('id')
+      : await supabase.from('partners')
+        .update({ is_active: !p.is_active, updated_at: new Date().toISOString() }).eq('id', p.id).select('id');
+    // Role akun bukan `from` (mis. sudah diubah jadi karyawan): jangan timpa role staf.
+    if (!error && !data.length) error = new Error(`Role akun ${p.account?.email} bukan ${ROLE[from][0]}. Ubah lewat halaman Pengguna.`);
     done(error, `${p.company_name} ${p.is_active ? 'dinonaktifkan' : 'diaktifkan'}.`);
   });
 
@@ -134,7 +149,8 @@ export default function Partners() {
                   <td>{p.contact_person}</td>
                   <td>{p.contact_phone || '-'}<br /><small>{p.contact_email}</small></td>
                   <td>{p.account?.email || '-'}</td>
-                  <td><Badge map={{ true: ['Aktif', 'green'], false: ['Nonaktif', 'red'] }} value={String(p.is_active)} /></td>
+                  <td><Badge map={{ true: ['Aktif', 'green'], false: ['Nonaktif', 'red'] }} value={String(p.is_active)} />
+                    {p.account?.is_active === false && <><br /><small>Akun login nonaktif</small></>}</td>
                   <td className="row">
                     <button className="btn" onClick={() => setEditing(p)}>Ubah</button>
                     <button className="btn" disabled={busy} onClick={() => toggle(p)}>{p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>

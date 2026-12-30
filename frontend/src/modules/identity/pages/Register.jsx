@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { supabase } from '@/app/lib/supabase.js';
-import { pesanError, WAJIB } from '../auth.jsx';
+import { pesanError, useAuth, WAJIB } from '../auth.jsx';
 import AuthShell, { Field, Notice } from '../AuthShell.jsx';
 
 // Pendaftaran akun baru. Role awal selalu "customer" (diatur trigger handle_new_user di database);
 // role lain diberikan admin lewat halaman Pengguna.
 export default function Register() {
+  const { session, profile } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  if (session && profile?.is_active) return <Navigate to="/app" replace />;
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -42,8 +45,9 @@ export default function Register() {
           <Field id="r-name" label="Nama lengkap" name="full_name" {...WAJIB} maxLength={150} autoComplete="name" />
           <Field id="r-email" label="Email" name="email" type="email" placeholder="nama@perusahaan.com" required autoComplete="email" />
           <div className="grid gap-[18px] sm:grid-cols-2">
-            <Field id="r-pass" label="Kata sandi" name="password" type="password" placeholder="Min. 6 karakter" required minLength={6} autoComplete="new-password" />
-            <Field id="r-pass2" label="Ulangi kata sandi" name="password2" type="password" required minLength={6} autoComplete="new-password" />
+            <Field id="r-pass" label="Kata sandi" name="password" type="password" placeholder="Min. 8 karakter" aria-describedby="r-hint" required minLength={8} autoComplete="new-password" />
+            <Field id="r-pass2" label="Ulangi kata sandi" name="password2" type="password" required minLength={8} autoComplete="new-password" />
+            <p id="r-hint" className="-mt-2 text-sm text-muted sm:col-span-2">Harus berisi huruf besar, huruf kecil, dan angka.</p>
           </div>
           <button className="sip-btn sip-btn-primary w-full" type="submit" disabled={busy}>
             {busy ? 'Memproses…' : 'Daftar'}

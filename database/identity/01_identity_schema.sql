@@ -54,6 +54,8 @@ create table public.partner_applications (
 -- satu pengajuan pending per user
 create unique index partner_applications_one_pending
   on public.partner_applications (applicant_id) where status = 'pending';
+create index partner_applications_applicant_id_idx on public.partner_applications (applicant_id);
+create index partner_applications_status_idx on public.partner_applications (status);
 
 -- ---------- Fungsi & trigger ----------
 -- Role user yang sedang login (NULL bila nonaktif) — dipakai semua policy RLS.

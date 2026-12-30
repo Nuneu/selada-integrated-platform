@@ -25,7 +25,7 @@ export default function Products() {
       reload();
       return true;
     } catch (err) {
-      setMsg(['error', err.message.includes('_key') ? 'SKU atau nama produk sudah dipakai.' : err.message]);
+      setMsg(['error', err.message.includes('_key') ? 'SKU sudah dipakai.' : err.message]);
       return false;
     }
   };
@@ -35,7 +35,7 @@ export default function Products() {
     const f = fromForm(e);
     const payload = {
       ...f,
-      slug: slugify(f.name),
+      slug: slugify(`${f.sku}-${f.name}`).slice(0, 220), // SKU di depan: unik dan tidak ikut terpotong
       price: Number(f.price),
       stock: f.stock == null ? null : Number(f.stock),
       category_id: f.category_id ? Number(f.category_id) : null,
