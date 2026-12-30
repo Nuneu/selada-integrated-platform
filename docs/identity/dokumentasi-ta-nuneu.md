@@ -86,6 +86,7 @@ Selain pengguna internal (admin dan karyawan) dan pelanggan, PT Selada Indonesia
 | NF-04 | Persetujuan pengajuan bersifat atomik (semua perubahan berhasil atau tidak sama sekali). |
 | NF-05 | Tampilan konsisten dengan identitas visual SIP dan responsif. |
 | NF-06 | Pesan kesalahan berbahasa Indonesia dan mudah dipahami. |
+| NF-07 | Kata sandi minimal 8 karakter serta memuat huruf besar, huruf kecil, dan angka; aturan ini diperiksa oleh Supabase Auth. |
 
 ## 5. Perancangan Sistem dan UI/UX
 
@@ -306,7 +307,7 @@ const submit = lock(async (e) => { /* kirim data */ });
    `update public.profiles set role = 'admin' where email = '<email>';`
 4. Bila konfirmasi email aktif di Supabase (Authentication → Providers → Email), konfirmasi dulu email sebelum login.
 5. Deploy Edge Function (ulangi setiap kali berkasnya berubah): Supabase Dashboard → Edge Functions → Deploy a new function → Via Editor, beri nama `admin-create-user`, tempel isi `supabase/functions/admin-create-user/index.ts`, lalu Deploy. Biarkan *Verify JWT* menyala. `SUPABASE_URL` dan `SUPABASE_SECRET_KEYS` sudah tersedia otomatis; pastikan ada secret key bernama `default` di Settings → API Keys. Alternatif lewat CLI: `npx supabase functions deploy admin-create-user --project-ref <project-ref>`.
-6. Supabase Dashboard → Authentication → Sign In / Providers → Email: isi *Minimum password length* dengan 8 dan nyalakan *Require current password*. Tanpa ini, batas 8 karakter hanya ada di formulir dan kata sandi lama di halaman Profil tidak diperiksa.
+6. Supabase Dashboard → Authentication → Sign In / Providers → Email: isi *Minimum password length* dengan 8, pilih *Lowercase, uppercase letters and digits* pada *Password Requirements*, dan nyalakan *Require current password*. Tanpa ini, batas 8 karakter hanya ada di formulir, sandi tanpa huruf besar atau angka tetap diterima, dan kata sandi lama di halaman Profil tidak diperiksa.
 
 ## 7. Pengujian Sistem
 
@@ -373,6 +374,7 @@ Isi kolom Hasil saat pengujian di browser.
 | U-36 | Admin mereset sandi pengguna | Pengguna → Reset Sandi, isi sandi baru, lalu login sebagai pengguna tersebut | Sandi lama ditolak, sandi baru diterima | Berhasil |
 | U-37 | Batal menonaktifkan, menyetujui, atau menolak | Klik badge Aktif di Pengguna, atau Nonaktifkan, Setujui, atau Tolak di Mitra, lalu Batal pada konfirmasi | Tidak ada data yang dikirim ke server; status tidak berubah | Berhasil |
 | U-38 | Hubungkan akun partner ke mitra nonaktif | Mitra → Ubah pada mitra Nonaktif, pilih akun pada Akun login, Simpan, lalu klik Nonaktifkan | Setelah disimpan status menjadi Aktif; Nonaktifkan berhasil dan role akun menjadi Pelanggan | Berhasil |
+| U-39 | Daftar dengan sandi lemah | Isi sandi tanpa huruf besar, misalnya `sandilemah1` | "Kata sandi minimal 8 karakter dan harus memuat huruf besar, huruf kecil, dan angka."; akun tidak dibuat | Berhasil |
 
 U-25 s.d. U-38 dijalankan otomatis di Google Chrome dengan server Supabase tiruan di komputer lokal, agar data uji tidak masuk ke database tim. Aturan di sisi database diuji terpisah pada 7.1.
 
