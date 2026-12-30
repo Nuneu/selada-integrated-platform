@@ -1,6 +1,6 @@
 // Modul User & Partner — pemilik: Nuneu
 // Edge Function: admin membuat akun baru beserta role-nya, atau mereset sandi akun yang sudah ada (body berisi id).
-// Service role key hanya ada di server Supabase (env otomatis), tidak pernah dikirim ke frontend.
+// Secret key hanya ada di server Supabase (env otomatis), tidak pernah dikirim ke frontend.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ROLES = ['admin', 'karyawan', 'partner', 'customer'];
@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Metode tidak didukung.' }, 405);
 
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!)['default']);
 
   // Pemanggil harus admin yang aktif.
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
