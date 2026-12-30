@@ -7,7 +7,7 @@ import { must, supabase } from '@/app/lib/supabase.js';
 import { pesanError, ROLE, useAuth, WAJIB } from '../auth.jsx';
 
 // Kelola pengguna (admin): buat akun, ubah role & status aktif, reset sandi.
-// Buat akun dan reset sandi lewat Edge Function admin-create-user (butuh service role key, tidak boleh di frontend).
+// Buat akun dan reset sandi lewat Edge Function admin-create-user (butuh secret key, tidak boleh di frontend).
 export default function Users() {
   const { profile: me } = useAuth();
   const [q, setQ] = useState('');

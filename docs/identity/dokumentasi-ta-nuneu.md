@@ -42,7 +42,7 @@ Selain pengguna internal (admin dan karyawan) dan pelanggan, PT Selada Indonesia
 ## 3. Batasan Masalah
 1. Autentikasi memakai email dan kata sandi melalui Supabase Auth (tanpa login Google/OTP).
 2. Terdapat empat role tetap: **admin, karyawan, partner (mitra), customer (pelanggan)**. Satu pengguna memiliki satu role.
-3. Akun baru dibuat lewat halaman Daftar (role awal selalu *customer*) atau oleh admin dari halaman Pengguna (role dipilih admin). Pembuatan akun oleh admin berjalan di Supabase Edge Function `admin-create-user`, karena membutuhkan *service role key* yang tidak boleh berada di frontend.
+3. Akun baru dibuat lewat halaman Daftar (role awal selalu *customer*) atau oleh admin dari halaman Pengguna (role dipilih admin). Pembuatan akun oleh admin berjalan di Supabase Edge Function `admin-create-user`, karena membutuhkan *secret key* yang tidak boleh berada di frontend.
 4. Admin pertama ditetapkan manual melalui SQL di Supabase.
 5. Penghapusan pengguna diganti dengan menonaktifkan akun (data tetap tersimpan).
 6. Unggah foto profil (`avatar_url`) belum diimplementasikan.
@@ -97,9 +97,9 @@ Browser (React + Vite)
   └── halaman modul ──► supabase-js ──► Supabase
                                           ├── Auth (auth.users, sesi JWT)
                                           ├── PostgreSQL + RLS (profiles, partners, partner_applications)
-                                          └── Edge Function admin-create-user (service role key)
+                                          └── Edge Function admin-create-user (secret key)
 ```
-Frontend berbicara langsung dengan Supabase memakai *anon key*. Keamanan tidak bergantung pada frontend: setiap query dicek oleh kebijakan RLS memakai identitas dari token JWT pengguna. Operasi yang butuh hak lebih tinggi, yaitu admin membuat akun dan mereset kata sandi, dijalankan di Edge Function (server Supabase) yang memegang *service role key*.
+Frontend berbicara langsung dengan Supabase memakai *anon key*. Keamanan tidak bergantung pada frontend: setiap query dicek oleh kebijakan RLS memakai identitas dari token JWT pengguna. Operasi yang butuh hak lebih tinggi, yaitu admin membuat akun dan mereset kata sandi, dijalankan di Edge Function (server Supabase) yang memegang *secret key*.
 
 ### 5.2 Perancangan Database (ERD)
 ```mermaid
@@ -305,7 +305,7 @@ const submit = lock(async (e) => { /* kirim data */ });
 3. Jadikan akun pertama admin lewat SQL Editor Supabase:
    `update public.profiles set role = 'admin' where email = '<email>';`
 4. Bila konfirmasi email aktif di Supabase (Authentication → Providers → Email), konfirmasi dulu email sebelum login.
-5. Deploy Edge Function (ulangi setiap kali berkasnya berubah): Supabase Dashboard → Edge Functions → Deploy a new function → Via Editor, beri nama `admin-create-user`, tempel isi `supabase/functions/admin-create-user/index.ts`, lalu Deploy. Biarkan *Verify JWT* menyala. `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` sudah tersedia otomatis. Alternatif lewat CLI: `npx supabase functions deploy admin-create-user --project-ref <project-ref>`.
+5. Deploy Edge Function (ulangi setiap kali berkasnya berubah): Supabase Dashboard → Edge Functions → Deploy a new function → Via Editor, beri nama `admin-create-user`, tempel isi `supabase/functions/admin-create-user/index.ts`, lalu Deploy. Biarkan *Verify JWT* menyala. `SUPABASE_URL` dan `SUPABASE_SECRET_KEYS` sudah tersedia otomatis; pastikan ada secret key bernama `default` di Settings → API Keys. Alternatif lewat CLI: `npx supabase functions deploy admin-create-user --project-ref <project-ref>`.
 6. Supabase Dashboard → Authentication → Sign In / Providers → Email: isi *Minimum password length* dengan 8 dan nyalakan *Require current password*. Tanpa ini, batas 8 karakter hanya ada di formulir dan kata sandi lama di halaman Profil tidak diperiksa.
 
 ## 7. Pengujian Sistem
